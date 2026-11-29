@@ -1554,3 +1554,11 @@ html, body, h1, h2, h3, .brand-name, .patient-name, #modalTitle, .pid, .display-
   .flow-head { flex-wrap: wrap !important; }
   .flow-head .patient-name { white-space: nowrap; flex: 1 0 100%; }
 }
+/* v33: note editor docked in the bottom half of My Day Split view (desktop) */
+.modal-back.note-dock { inset: auto 0 0 210px; top: auto; height: 50vh; padding: 0; background: transparent; pointer-events: none; align-items: stretch; justify-content: stretch; z-index: 40; }
+.modal-back.note-dock .modal { pointer-events: auto; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border-radius: 14px 14px 0 0; border-bottom: 0; box-shadow: 0 -12px 32px rgba(53, 40, 32, .22); }
+.modal-back.note-dock .modal-head { padding-top: 10px; padding-bottom: 10px; }
+.modal-back.note-dock .modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.modal-back.note-dock .modal-body .formgrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+body.has-note-dock .main { padding-bottom: 50vh; box-sizing: border-box; }
+body.has-note-dock .md-rail { max-height: calc(50vh - 96px); }

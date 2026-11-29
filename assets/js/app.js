@@ -5351,6 +5351,12 @@
     const p = patient(pid);
     const ap = apptId ? appt(apptId) : null;
     const existing = (noteId && p) ? (p.notes || []).find(function (n) { return n.id === noteId; }) : null;
+    // v33: from My Day Split view the same editor docks in the bottom half; the split stays on top.
+    state.noteDock = isSplitDockContext();
+    if (state.noteDock) {
+      const aid = apptId || (existing && existing.appointmentId) || null;
+      if (aid && appt(aid)) state.myDayPick = aid;
+    }
     if (noteId && existing && (isNoteSigned(existing) || !canEditNote(existing))) {
       openNoteView(pid, noteId);
       return;
@@ -5411,6 +5417,10 @@
     const alerts = p ? (alertsBanner(p, { readonly: true }) + '<p class="row-sub">Alerts are shown here for reference. Edit them on the patient chart.</p>') : "";
     const charges = emnChargesEditorHtml(draft.charges || [], { resetNote: true });
     showModal(title, alerts + picker + sections + charges + '<div id="noteMissing"></div>', function () { signNote(); }, "Sign");
+    if (state.noteDock) {
+      $("#modal").classList.add("note-dock");
+      document.body.classList.add("has-note-dock");
+    }
     ensureNoteFootButtons();
     updateNoteSignState();
     const sel = $("#noteTpl");
@@ -7769,6 +7779,11 @@
     clearNoteFootButtons();
     const back = $("#modal");
     if (back) back.classList.remove("open", "pos-mode", "hist-mode", "book-mode", "hide-foot");
+    const wasDocked = undockModal();
+    if (wasDocked) {
+      state.noteDock = false;
+      if (opts.skipRestore) { render(); return; }
+    }
     if (opts.cancelPending) state.reschedulingId = null;
     if (opts.skipRestore) {
       state.appointmentId = null;
@@ -7802,11 +7817,22 @@
       cancel.textContent = (saveLabel === "Leave on balance") ? "Go back" : "Close";
     }
   }
+  function isSplitDockContext() {
+    return state.page === "emr" && myDayTab() === "patients" && myDayView() === "split" && (!$("#modal").classList.contains("open") || $("#modal").classList.contains("note-dock"));
+  }
+  function undockModal() {
+    const back = $("#modal");
+    const was = !!(back && back.classList.contains("note-dock"));
+    if (back) back.classList.remove("note-dock");
+    document.body.classList.remove("has-note-dock");
+    return was;
+  }
   function showModal(title, body, onSave, saveLabel) {
     const skip = !!(state._skipModalPush);
     state._skipModalPush = false;
     if (!skip && !modalIsOpen()) pushReturnContext({ kind: "dialog" });
     clearNoteFootButtons();
+    undockModal();
     $("#modalTitle").textContent = title;
     $("#modalBody").innerHTML = body;
     syncModalFooter(onSave, saveLabel);
@@ -11047,7 +11073,7 @@
     const v = myDayView();
     return '<div class="seg myday-view-seg" role="group" aria-label="My Day view">' +
       '<button type="button" class="seg-btn' + (v === "cards" ? " on" : "") + '" data-myday-view="cards" aria-pressed="' + (v === "cards") + '">Cards</button>' +
-      '<button type="button" class="seg-btn' + (v === "split" ? " on" : "") + '" data-myday-view="split" aria-pressed="' + (v === "split") + '">Split view <span class="row-sub">beta</span></button></div>';
+      '<button type="button" class="seg-btn' + (v === "split" ? " on" : "") + '" data-myday-view="split" aria-pressed="' + (v === "split") + '">Split view</button></div>';
   }
   function myDayListHtml(list, cardOpts, emptyHtml) {
     // v32 item 38: same cards and actions, two presentations. Split view = day rail on the left, the full visit card on the right.

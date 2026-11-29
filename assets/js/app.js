@@ -2215,9 +2215,38 @@
     const items = [{ id: "noteHx", title: "Medical history" }].concat((tpl && tpl.sections || []).map(function (s, i) {
       return { id: "sec-" + (s.id || i), title: s.title || ("Section " + (i + 1)) };
     })).concat([{ id: "notePreviewWrap", title: "Generated note" }]);
-    return '<nav class="note-outline" aria-label="Note sections">' + items.map(function (it) {
-      return '<button type="button" class="text-link" data-note-jump="' + esc(it.id) + '">' + esc(it.title) + "</button>";
-    }).join(" ") + "</nav>";
+    // v34: real tabs built from this template's own sections (plus the required history block and the generated note).
+    return '<nav class="note-outline note-tabs" role="tablist" aria-label="Note sections">' + items.map(function (it, i) {
+      return '<button type="button" role="tab" class="note-tab' + (i === 0 ? " is-active" : "") + '" aria-selected="' + (i === 0) + '" data-note-jump="' + esc(it.id) + '">' + esc(it.title) + "</button>";
+    }).join("") + "</nav>";
+  }
+  function showNoteTab(id) {
+    const tabs = $$("#modal [data-note-jump]");
+    if (!tabs.length) return;
+    if (!tabs.some(function (b) { return b.getAttribute("data-note-jump") === id && document.getElementById(id); })) id = tabs[0].getAttribute("data-note-jump");
+    tabs.forEach(function (b) {
+      const tid = b.getAttribute("data-note-jump");
+      const on = tid === id;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      const panel = document.getElementById(tid);
+      if (panel) panel.classList.toggle("note-tab-hidden", !on);
+    });
+    if (state.noteDraft) state.noteDraft.activeTab = id;
+    const body = $("#modalBody");
+    const nav = document.querySelector("#modal .note-tabs");
+    if (body && nav) body.scrollTop = Math.min(body.scrollTop, nav.offsetTop);
+  }
+  function markNoteTabErrors() {
+    $$("#modal [data-note-jump]").forEach(function (b) {
+      const panel = document.getElementById(b.getAttribute("data-note-jump"));
+      b.classList.toggle("has-missing", !!(panel && panel.querySelector('.is-missing, [aria-invalid="true"]')));
+    });
+  }
+  function showFirstMissingNoteTab() {
+    markNoteTabErrors();
+    const bad = document.querySelector("#modal [data-note-jump].has-missing");
+    if (bad) showNoteTab(bad.getAttribute("data-note-jump"));
   }
   function captureNoteReturn() {
     if (!state.noteReturn) state.noteReturn = location.hash;
@@ -5423,6 +5452,9 @@
     }
     ensureNoteFootButtons();
     updateNoteSignState();
+    showNoteTab(draft.activeTab || "");
+    markNoteTabErrors();
+    placeNoteDock();
     const sel = $("#noteTpl");
     if (sel) sel.addEventListener("change", function () {
       if ($("#emnChargeRows")) state.noteDraft.charges = collectEmnCharges();
@@ -5431,6 +5463,7 @@
       state.noteDraft.preview = "";
       state.noteDraft.previewEdited = false;
       state.noteDraft.facePoints = [];
+      state.noteDraft.activeTab = "";
       paintNoteComposer();
     });
     $$("[data-nf]").forEach((el) => {
@@ -5594,7 +5627,7 @@
   }
   function saveNoteDraft() {
     const rec = upsertNoteFromDraft({ sign: false, requireComplete: false });
-    if (!rec) return;
+    if (!rec) { showFirstMissingNoteTab(); return; }
     state.noteDraft = null;
     closeModal();
     toast("Note saved. Sample data resets on reload.");
@@ -5608,7 +5641,7 @@
       return;
     }
     const rec = upsertNoteFromDraft({ sign: true, requireComplete: true });
-    if (!rec) return;
+    if (!rec) { showFirstMissingNoteTab(); return; }
     state.noteDraft = null;
     closeModal();
     toast("Note signed. Sample data resets on reload.");
@@ -5617,7 +5650,7 @@
   function saveNoteReady() {
     if (!canMarkReady()) { toast("Ready for review is limited to clinical roles"); return; }
     const rec = upsertNoteFromDraft({ ready: true, requireComplete: true });
-    if (!rec) return;
+    if (!rec) { showFirstMissingNoteTab(); return; }
     state.noteDraft = null;
     closeModal();
     toast("Marked ready for review");
@@ -7820,10 +7853,20 @@
   function isSplitDockContext() {
     return state.page === "emr" && myDayTab() === "patients" && myDayView() === "split" && (!$("#modal").classList.contains("open") || $("#modal").classList.contains("note-dock"));
   }
+  function placeNoteDock() {
+    // v34: the docked note pane starts just under the My Day date strip (min 140px from the top of the window).
+    const back = $("#modal");
+    if (!back || !back.classList.contains("note-dock")) return;
+    const head = document.querySelector(".main .content .card .cardhead");
+    const top = Math.max(140, Math.round(head ? head.getBoundingClientRect().bottom + 4 : window.innerHeight * 0.5));
+    const h = Math.max(260, window.innerHeight - top);
+    back.style.height = h + "px";
+    document.body.style.setProperty("--note-dock-h", h + "px");
+  }
   function undockModal() {
     const back = $("#modal");
     const was = !!(back && back.classList.contains("note-dock"));
-    if (back) back.classList.remove("note-dock");
+    if (back) { back.classList.remove("note-dock"); back.style.height = ""; }
     document.body.classList.remove("has-note-dock");
     return was;
   }
@@ -11352,8 +11395,7 @@
     const jump = e.target.closest("[data-note-jump]");
     if (jump) {
       e.preventDefault();
-      const el = document.getElementById(jump.getAttribute("data-note-jump"));
-      if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+      showNoteTab(jump.getAttribute("data-note-jump"));
       return;
     }
     const viewN = e.target.closest("[data-view-note]");
@@ -12522,6 +12564,7 @@
         if (b) quoteAddLine(b.getAttribute("data-quote-add-line"), e.target.value);
       }
     });
+    window.addEventListener("resize", function () { placeNoteDock(); });
     window.addEventListener("scroll", function () {
       $$(".flow-more.is-open, .emn-more.is-open").forEach(function (el) {
         el.classList.remove("is-open");

@@ -1562,3 +1562,11 @@ html, body, h1, h2, h3, .brand-name, .patient-name, #modalTitle, .pid, .display-
 .modal-back.note-dock .modal-body .formgrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 body.has-note-dock .main { padding-bottom: 50vh; box-sizing: border-box; }
 body.has-note-dock .md-rail { max-height: calc(50vh - 96px); }
+/* v34: note section tabs + taller dock */
+.note-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0 12px; position: sticky; top: -12px; background: var(--paper); z-index: 2; padding-top: 4px; }
+.note-tab { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 7px 14px; border-radius: 10px 10px 0 0; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); margin-bottom: -1px; }
+.note-tab:hover { background: rgba(167, 138, 94, .1); }
+.note-tab.is-active { background: #FFFCF6; border-color: var(--line); font-weight: 650; }
+.note-tab.has-missing::after { content: " •"; color: #7A2E22; }
+.note-tab-hidden { display: none !important; }
+body.has-note-dock .main { padding-bottom: var(--note-dock-h, 50vh); }

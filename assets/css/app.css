@@ -1426,3 +1426,131 @@ html, body, h1, h2, h3, .brand-name, .patient-name, #modalTitle, .pid, .display-
   gap: 0.75rem;
 }
 .note-charges-block { margin-top: 0.6rem; }
+
+/* ===== v32 (Websmith) ===== */
+/* A. My Day consents dropdown */
+.consents-exp > summary { display: flex; align-items: center; gap: 8px; }
+.consents-exp .consent-add { margin-left: 4px; width: 24px; height: 24px; line-height: 1; border-radius: 999px; border: 1px solid var(--line); background: #FFFCF6; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.consents-exp .consent-add:hover { background: var(--nav-hover, #efe6dc); }
+.consent-exp-foot { margin-top: 6px; }
+/* B. invoice button count */
+.inv-charge-count { font-weight: 700; margin-left: 2px; }
+.inv-charge-count.is-pending { color: #7A2E22; }
+/* C. note charge rows */
+.emn-charge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.emn-charge-search { flex: 1 1 220px; min-width: 180px; }
+.emn-charge-remove { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 999px; background: #FFFCF6; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.emn-charge-remove:hover { background: #F4E4DF; color: #7A2E22; }
+/* D. POS cart */
+.modal-back.pos-mode .modal { width: min(1100px, calc(100vw - 16px)); }
+.pos-invoice-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(200px, 230px); gap: 12px; }
+.pos-cart-pane { max-height: none; overflow: visible; padding: 10px 12px; }
+.pos-cart-pane table { table-layout: auto; font-size: 12px; }
+.pos-cart-pane th:first-child, .pos-cart-pane td:first-child { white-space: normal; overflow: visible; text-overflow: clip; }
+.pos-cart-pane th, .pos-cart-pane td { padding: 5px 3px; }
+.pos-cart-pane .qty { width: 3.4em; }
+.pos-cart-pane .price { width: 4.6em; }
+.pos-cart-pane td:last-child { width: 28px; text-align: right; }
+.pos-item-name { font-weight: 600; }
+.pos-remove { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #FFFCF6; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.pos-remove:hover { background: #F4E4DF; color: #7A2E22; }
+.pos-summary { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.pos-summary > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pos-summary .sum-total { font-weight: 700; border-top: 1px solid var(--line); padding-top: 4px; }
+.pos-summary .grand { font-family: var(--font-display); font-size: 19px; }
+.pos-summary .sum-status { justify-content: flex-end; }
+.pos-pay { display: grid; grid-template-columns: minmax(0, 1fr) 6.5em auto; gap: 6px; }
+.pos-pay select, .pos-pay input { min-width: 0; width: 100%; }
+.pos-catalog-list { max-height: 300px; overflow: auto; }
+@media (max-width: 1000px) { .pos-invoice-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } .pos-receipt { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .pos-invoice-grid { grid-template-columns: 1fr; } .pos-catalog-list { max-height: 220px; } }
+/* E / 36. EMN rows: actions sit with their note */
+.myday-emns .emn-row, .emn-past .emn-row { justify-content: flex-start; align-items: center; gap: 4px 14px; padding: 6px 8px; border-radius: 8px; }
+.myday-emns .emn-row:hover, .emn-past .emn-row:hover { background: rgba(167, 138, 94, .08); }
+.myday-emns .emn-row > div:first-child, .emn-past .emn-row > div:first-child { flex: 0 1 auto; max-width: 52ch; }
+.myday-emns .emn-row > div:first-child::after, .emn-past .emn-row > div:first-child::after { content: ""; }
+.emn-more-menu { z-index: 60; }
+/* F. Tasks table */
+.task-table-wrap { overflow-x: auto; margin-top: 10px; }
+.task-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.task-table th { text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.task-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.task-table tr.task-row { display: table-row; }
+.task-table .task-filter-row td { padding: 4px 6px 8px; background: rgba(167, 138, 94, .06); }
+.task-col-filter { width: 100%; min-width: 80px; font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #FFFCF6; }
+.task-sort { border: 0; background: transparent; font: inherit; font-weight: 650; cursor: pointer; padding: 2px 0; color: var(--ink); }
+.task-sort.is-on { text-decoration: underline; text-underline-offset: 3px; }
+.task-table .task-assign { display: flex; align-items: center; gap: 6px; min-width: 170px; }
+.task-table .task-assign select { flex: 1; min-width: 0; }
+.task-table .task-actions { white-space: nowrap; }
+.task-table .task-due { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.task-table .task-log { margin-top: 4px; }
+.task-cat { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #FFFCF6; white-space: nowrap; }
+.task-status { font-size: 12px; }
+.task-status.done { color: #4C6B4C; }
+.task-count { margin-left: auto; }
+/* patient picker */
+.patient-picker { display: flex; flex-direction: column; gap: 4px; }
+.patient-picker .pp-search { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+/* G. sidebar */
+.brand { padding: 6px 10px 22px; }
+.nav a, .nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; font-size: 15px; margin: 2px 0; }
+.nav a .ico { width: 24px; flex: 0 0 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+.nav a .ico-svg svg { display: block; }
+.nav-label { font-size: 11px; letter-spacing: .14em; }
+@media (max-width: 900px) { .nav a { justify-content: center; padding: 11px 4px; } }
+/* H. quote builder */
+.quote-line-row.v32 { grid-template-columns: minmax(0, 1.3fr) minmax(90px, 1fr) 80px 92px 90px 28px; align-items: end; }
+.quote-line-row.v32 label { display: flex; flex-direction: column; gap: 2px; }
+.quote-line-row.v32 input { width: 100%; min-width: 0; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: #FFFCF6; }
+.ql-total { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; padding-bottom: 6px; }
+.quote-add-row { display: flex; gap: 8px; margin: 10px 0; }
+.quote-add-row input { flex: 1; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.quote-extras { display: grid; gap: 8px; margin: 6px 0 10px; }
+.quote-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quote-extra .k { min-width: 130px; font-weight: 600; font-size: 13px; }
+.quote-extra input { font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: #FFFCF6; }
+.quote-extra input[type="number"] { width: 8em; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg-btn { border: 0; background: #FFFCF6; padding: 4px 12px; font: inherit; cursor: pointer; }
+.seg-btn.on { background: var(--ink); color: #FFFCF6; }
+.quote-totals { margin: 10px 0 6px auto; max-width: 340px; display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; }
+.quote-totals > div { display: flex; justify-content: space-between; gap: 10px; }
+.quote-totals .grand { font-family: var(--font-display); font-size: 20px; border-top: 1px solid var(--line); padding-top: 4px; }
+.quote-disclaimer-block { border: 1px dashed var(--line); padding: 8px 10px; margin: 10px 0; font-size: 11px; line-height: 1.45; }
+.quote-disclaimer-block ul { margin: 4px 0 0; padding-left: 18px; }
+.quote-disclaimer-block .disc-flag { margin: 0 0 4px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 10px; color: #7A2E22; }
+@media (max-width: 760px) {
+  .quote-line-row.v32 { grid-template-columns: 1fr 1fr; }
+  .quote-line-row.v32 .ql-name { grid-column: 1 / -1; }
+}
+/* item 38: My Day split view (beta) */
+.myday-view-seg { margin-left: 8px; }
+.myday-view-seg .row-sub { font-size: 10px; }
+.md-split { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.md-rail { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow: auto; padding-right: 2px; }
+.md-rail-item { display: grid; grid-template-columns: 62px minmax(0, 1fr); grid-template-areas: "time who" "status cues"; gap: 2px 8px; text-align: left; border: 1px solid var(--line); border-left: 6px solid var(--type-band, #C3C7CB); border-radius: 10px; background: #FFFCF6; padding: 8px 10px; cursor: pointer; font: inherit; color: var(--ink); }
+.md-rail-item:hover { background: rgba(167, 138, 94, .08); }
+.md-rail-item.is-on { box-shadow: 0 0 0 2px var(--ink) inset; }
+.md-time { grid-area: time; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 12px; }
+.md-who { grid-area: who; display: flex; flex-direction: column; min-width: 0; }
+.md-who strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-status { grid-area: status; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--status-bar, #6b5d50); font-weight: 700; }
+.md-cues { grid-area: cues; display: flex; gap: 10px; font-size: 11px; color: #6b5d50; }
+.md-cues em { font-style: normal; color: #7A2E22; }
+.md-detail > * { margin-top: 0; }
+@media (max-width: 820px) {
+  .md-split { grid-template-columns: 1fr; }
+  .md-rail { position: static; max-height: none; flex-direction: row; overflow-x: auto; }
+  .md-rail-item { min-width: 220px; }
+}
+/* v32 light-test fixes */
+.pos-summary { text-align: left; align-items: stretch; }
+.pos-pay input.qty { width: 100%; }
+.pos-pay .btn { white-space: nowrap; }
+@media (max-width: 900px) {
+  .brand .clinic-logo-mark { font-size: 7px; letter-spacing: 0; text-align: center; padding: 0; }
+  .brand { padding: 4px 2px 14px; }
+  .flow-head { flex-wrap: wrap !important; }
+  .flow-head .patient-name { white-space: nowrap; flex: 1 0 100%; }
+}

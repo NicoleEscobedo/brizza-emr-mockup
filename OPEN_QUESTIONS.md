@@ -4,9 +4,9 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 
 ## Answered in Round 9
 
-- **Staff roster.** Dr. Valentina A. Rossi, MD (Owner) is the only MD; Alessia Costa, NP (injector); Stella Hayes, LE (aesthetician); Lily Morgan (Clinic Manager); Blair Brooks (Marketing); Serena Collins (Clinic Coordinator).
+- **Staff roster.** Dr. Valentina A. Rossi, MD (Owner) is the only MD; Alessia Costa, NP (injector); Stella Hayes, LE (aesthetician); Lily Morgan (Clinic Manager); Blair Brooks (Marketing); Serena Collins (Clinical Coordinator).
 - **Worklist buckets.** Pending = Scheduled or Confirmed; In progress = Checked in through Ready for checkout; Completed = Checked out; No-show/Canceled = those two statuses.
-- **Unpaid or partial checkout.** Allowed, with an alert. Front desk may also use Left without paying, which moves the amount due to the patient balance and adds a collect-balance task.
+- **Unpaid or partial checkout.** Allowed, with an alert. The Clinical Coordinator may also use Left without paying, which moves the amount due to the patient balance and adds a collect-balance task.
 - **Booking outside office hours.** Allowed, with a required reason that is logged. Non-office hours are shaded darker gray.
 
 ## Decided in Round 10 (Round 9 suggested defaults, approved)
@@ -59,7 +59,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 
 15. **Hide canceled on the calendar.** The toggle is remembered in localStorage and defaults to showing canceled visits (muted, strikethrough, Canceled badge). Suggested default: keep the remembered toggle; default is shown.
 16. **Combined rooming columns.** Dropping onto a combined bucket keeps the current status if it already belongs to that group; otherwise it uses the first status (Checked in, or Ready for checkout). Suggested default: keep this drop rule.
-17. **Worklist status dropdown.** Front desk pick from Scheduled → Confirmed → Checked in → Checked out → No-show → Canceled. Clinical statuses show as a read-only badge; Ready for checkout is not a dropdown choice (staff pick Checked out). The appointment card still uses the full visit-status list. Suggested default: keep this split; keep the unpaid-checkout alert and Left without paying.
+17. **Worklist status dropdown.** Clinical Coordinators pick from Scheduled → Confirmed → Checked in → Checked out → No-show → Canceled. Clinical statuses show as a read-only badge; Ready for checkout is not a dropdown choice (staff pick Checked out). The appointment card still uses the full visit-status list. Suggested default: keep this split; keep the unpaid-checkout alert and Left without paying.
 18. **Clinical notes column empty state.** Visits without a note show a calm dash, not the word None. Suggested default: keep the dash.
 19. **Notes dashboard Today and default range.** Today is the demo day (2026-11-18), not the real clock. The default view is unfiltered (All dates). Suggested default: keep Today bound to the demo clock, and All dates as the starting range.
 20. **Forms tab content.** HIPAA, procedure, aftercare, and marketing consents are labeled placeholders (“Placeholder, to be written by compliance”) with Signed or Pending status only. Suggested default: keep placeholder copy until compliance writes the forms; do not invent legal text.
@@ -75,7 +75,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 27. **Other treatment area on Injectable Procedure notes.** Keep a single optional Other row (label + units, both starting empty) added to the face-map units; do not invent area names or unit amounts.
 28. **Units documented auto-sum.** Keep Units documented in sync with face-map plus Other units; do not require it to sign and do not suggest doses.
 29. **Last reviewed stamp.** Keep “Last reviewed: [date/time] by [user]” under Confirm Demographics (an em dash until the first confirm in the session); persistence can wait with the rest of the in-memory mockup.
-30. **Who may create or sign notes besides clinical roles and the MD / Owner.** Keep the current gate: Aesthetician, RN / NP Injector, and MD / Clinic Owner can create notes as already gated; Medical Assistant and other non-clinical roles cannot, until an official MA or front-desk documentation rule is named.
+30. **Who may create or sign notes besides clinical roles and the MD / Owner.** Keep the current gate: Aesthetician, RN / NP Injector, and MD / Clinic Owner can create notes as already gated; Medical Assistant and other non-clinical roles cannot, until an official MA or Clinical Coordinator documentation rule is named.
 31. **New appointment date field.** Keep the date in the modal title only, taken from the current screen or slot; do not add a visible Date field.
 32. **View vs Print on clinical notes.** Keep View on the notes list, with Print inside the View window so print happens from the readable view.
 
@@ -96,7 +96,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 
 35. **Team & Access name.** The new Admin section is labeled Team & Access. Suggested default: keep Team & Access until Nicole picks another name.
 36. **Who may invite or deactivate users.** Invite and Edit work in memory for this preview, with no sign-in. Suggested default: only MD / Owner and Clinic Manager, until an official rule is named.
-37. **Access-level labels.** Access is derived from the existing acting-role permissions (Full access, Manager, Front desk, Clinical · Injectables, Clinical · Aesthetics, Marketing, Clinical support). Suggested default: keep these labels until official permission names are provided.
+37. **Access-level labels.** Access is derived from the existing acting-role permissions (Full access, Manager, Clinical Coordinator, Clinical · Injectables, Clinical · Aesthetics, Marketing, Clinical support). Suggested default: keep these labels until official permission names are provided.
 38. **Chart booking locks the patient.** + Appointment from the Patient chart shows a read-only chip (name, DOB, #ID) with no search and no + Add new patient. Suggested default: keep the patient locked from the chart; allow search only when booking from Schedule.
 39. **EMR overview.** The new EMR section is a simple provider page with today's patients, a short snapshot, ＋ New note, and pending notes. Notes stays in Workspace. Suggested default: keep this overview until Nicole asks for more on the page.
 
@@ -107,7 +107,7 @@ Nicole decided these stay documentation-only. The working screens keep the curre
 
 **Eight-step rooming flow** (in addition to official appointment statuses):
 
-1. Checked in (front desk) — Clinic Coordinator
+1. Checked in — Clinical Coordinator
 2. Completing paperwork
 3. Ready
 4. With clinical

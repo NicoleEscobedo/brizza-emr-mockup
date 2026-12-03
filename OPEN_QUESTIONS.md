@@ -28,7 +28,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 15. **Brand and logo.** Keep the Brizza wordmark on theme 01 Quiet Atelier for this preview.
 16. **Fiscal calendar, weekly cutoff, and reporting audiences.** Leave out of the mockup.
 17. **Rooming status vs appointment status.** Keep the merged visit-status list used since Round 5.
-18. **Clinical note templates and who may Create / Sign.** Round 10 kept the six draft templates, labeled Open question, with a role gate for RN / NP Injector and Aesthetician. Round 12 keeps that per-role template filter and lets MD / Clinic Owner open, create, edit, and sign any note (see Still open #30).
+18. **Clinical note templates and who may Create / Sign.** Round 10 kept the six draft templates, labeled Open question, with a role gate for NP Injector and Aesthetician. Round 12 keeps that per-role template filter and lets MD / Admin open, create, edit, and sign any note (see Still open #30).
 19. **Consulting for catalog.** Keep Toxins, Fillers, Dissolve, Facial, Wax, and Microneedling.
 20. **Quote-to-room workflow.** Keep the preview handoff; no expiry until specified.
 21. **Friendly confirmation names and type catalog.** Keep plain type names and the current type/reason list.
@@ -75,7 +75,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 27. **Other treatment area on Injectable Procedure notes.** Keep a single optional Other row (label + units, both starting empty) added to the face-map units; do not invent area names or unit amounts.
 28. **Units documented auto-sum.** Keep Units documented in sync with face-map plus Other units; do not require it to sign and do not suggest doses.
 29. **Last reviewed stamp.** Keep “Last reviewed: [date/time] by [user]” under Confirm Demographics (an em dash until the first confirm in the session); persistence can wait with the rest of the in-memory mockup.
-30. **Who may create or sign notes besides clinical roles and the MD / Owner.** Keep the current gate: Aesthetician, RN / NP Injector, and MD / Clinic Owner can create notes as already gated; Medical Assistant and other non-clinical roles cannot, until an official MA or Clinical Coordinator documentation rule is named.
+30. **Who may create or sign notes besides clinical roles and the MD / Owner.** Keep the current gate: Aesthetician, NP Injector, and MD / Admin can create notes as already gated; Medical Assistant and other non-clinical roles cannot, until an official MA or Clinical Coordinator documentation rule is named.
 31. **New appointment date field.** Keep the date in the modal title only, taken from the current screen or slot; do not add a visible Date field.
 32. **View vs Print on clinical notes.** Keep View on the notes list, with Print inside the View window so print happens from the readable view.
 

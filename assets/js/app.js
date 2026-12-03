@@ -64,7 +64,7 @@
     return times;
   }
   function isConsultType(name) {
-    return name === "Consultation" || name === "Consult";
+    return name === "Consultation" || name === "Consult" || name === "Consult & Treatment";
   }
   function serviceDisplayName(name) {
     if (!name) return "";
@@ -561,6 +561,7 @@
   };
   reconcileSampleSchedule();
   seedBusyClinicTraffic();
+  fillMissingReasons();
   expireQuotes();
   state.date = defaultClinicDate();
   if (isClinicClosedDay(todayET()) && !state.myDayDate) state.myDayDate = defaultClinicDate();
@@ -628,7 +629,7 @@
   const HIDDEN_CHART_TABS = { photos: "clinical-profile", quotes: "ledger", "follow-up": "appointments", forms: "records", documents: "records" };
 
   function parseHash() {
-    const raw = (location.hash || "#/patients").replace(/^#/, "");
+    const raw = (location.hash || "#/dashboard").replace(/^#/, "");
     const [pathPart, queryPart] = raw.split("?");
     const q = new URLSearchParams(queryPart || "");
     const parts = pathPart.split("/").filter(Boolean);
@@ -675,7 +676,8 @@
       (parts.slice(1) || []).forEach(function (seg) {
         if (seg === "tomorrow" || seg === "week") legacy = seg;
         else if (seg === "today" || seg === "patients") tab = "patients";
-        else if (seg === "pending" || seg === "mine" || seg === "notes") tab = seg;
+        else if (seg === "pending") tab = "notes";
+        else if (seg === "mine" || seg === "notes") tab = seg;
         else if (/^\d{4}-\d{2}-\d{2}$/.test(seg)) date = seg;
       });
       route = { page: "emr", myDayTab: tab, myDayDate: date, todayTab: "today", todayLegacy: legacy, redirect: p0 !== "my-day" };
@@ -718,6 +720,12 @@
       };
     } else if (p0 === "quotes") {
       route = { page: "quotes", quoteId: parts[1] && parts[1] !== "new" ? parts[1] : null };
+    } else if (p0 === "dashboard" || p0 === "home") {
+      route = { page: "dashboard" };
+    } else if (p0 === "marketing") {
+      route = { page: "marketing", mktTab: parts[1] || "overview" };
+    } else if (p0 === "sales") {
+      route = { page: "sales", salesTab: parts[1] || "overview" };
     }
     return route;
   }
@@ -765,7 +773,9 @@
       path = "/my-day/" + (route.notesScope === "mine" ? "mine" : "notes") + (route.notesDash === "signed" ? "/signed" : "");
     } else if (route.page === "quotes") {
       path = "/quotes" + (route.quoteId ? "/" + route.quoteId : "");
-    }
+    } else if (route.page === "dashboard") path = "/dashboard";
+    else if (route.page === "marketing") path = "/marketing" + (route.mktTab && route.mktTab !== "overview" ? "/" + route.mktTab : "");
+    else if (route.page === "sales") path = "/sales" + (route.salesTab && route.salesTab !== "overview" ? "/" + route.salesTab : "");
     return "#" + path + "?theme=01";
   }
 
@@ -778,6 +788,10 @@
     state.page = r.page;
     if (r.date && r.page !== "rooming") state.date = r.date;
     if (r.page === "rooming" && r.date) state.roomingDate = r.date;
+    if (r.page === "rooming") {
+      state.page = "emr"; state.myDayTab = "patients"; state.myDayDate = r.date || defaultClinicDate(); state.myDayView = "flow";
+      try { localStorage.setItem("brizza-emr-myday-view", "flow"); } catch (e) {}
+    }
     if (r.page === "worklist") state.scheduleView = "worklist";
     else if (r.page === "schedule") state.scheduleView = "calendar";
     else if (r.view) state.scheduleView = r.view;
@@ -797,6 +811,8 @@
     if (r.notesScope) state.notesScope = r.notesScope;
     else if (r.page === "notes") state.notesScope = r.notesScope || "all";
     if (r.invTab) state.invTab = r.invTab;
+    if (r.mktTab) state.mktTab = r.mktTab;
+    if (r.salesTab) state.salesTab = r.salesTab;
     if (r.page === "admin" && r.adminTab) state.adminTab = r.adminTab;
     if (r.visitId) state.visitId = r.visitId;
     if (r.invoiceId) state.invoiceId = r.invoiceId;
@@ -1533,13 +1549,17 @@
     const tab = state.posCatalogTab || "services";
     const items = catalogSearchResults(q).filter(function (c) {
       const product = c.kind === "product" || c.kind === "retail";
-      return tab === "products" ? product : !product;
+      const pkg = c.kind === "package" || c.kind === "membership";
+      if (tab === "packages") return pkg;
+      return tab === "products" ? product : (!product && !pkg);
     });
-    if (!items.length) return '<p class="empty">No matching ' + (tab === "products" ? "products" : "services") + ".</p>";
+    if (!items.length) return '<p class="empty">No matching ' + (tab === "products" ? "products" : tab === "packages" ? "packages or memberships" : "services") + ".</p>";
     return items.map(function (c) {
       const price = c.price != null ? money(c.price) : "TBD";
       const unit = c.unit ? " / " + esc(c.unit) : "";
-      return '<div class="pos-cat-row"><div><strong>' + esc(c.name) + '</strong> <span class="row-sub">' + esc(price) + unit + '</span></div>' +
+      const pkgTag = c.kind === "package" ? '<span class="pos-kind is-pkg">Package</span>' : c.kind === "membership" ? '<span class="pos-kind is-mem">Membership</span>' : "";
+      const save = c.listValue && c.price != null && c.listValue > c.price ? ' <span class="pos-save">Save ' + money(c.listValue - c.price) + "</span>" : "";
+      return '<div class="pos-cat-row"><div><strong>' + esc(c.name) + "</strong> " + pkgTag + ' <span class="row-sub">' + esc(price) + unit + "</span>" + save + (c.note && pkgTag ? '<div class="row-sub">' + esc(c.note) + "</div>" : "") + "</div>" +
         (inv.finalized ? "" : '<button class="btn small" type="button" data-pos-add-item="' + esc(c.id) + '" data-pos-add-line="' + esc(inv.id) + '">Add</button>') +
         "</div>";
     }).join("");
@@ -1572,12 +1592,19 @@
       const feeBtns = isCancelFeeLine(l)
         ? (waived ? '<span class="badge">Waived</span>' : (canWaiveFees() ? '<button type="button" class="btn small" data-waive-fee="' + esc(inv.id) + '" data-waive-line="' + i + '">Waive fee</button>' : '<span class="row-sub">Manager or Owner can waive</span>'))
         : '<button type="button" class="btn-icon pos-remove" data-remove-line="' + i + '" title="Remove ' + esc(l.name || "line") + '" aria-label="Remove ' + esc(l.name || "line") + '">✕</button>';
-      return '<tr><td class="pos-item"><span class="pos-item-name">' + esc(l.name || "") + "</span>" + (l.unit ? ' <span class="row-sub">/ ' + esc(l.unit) + "</span>" : "") + (lineKind(l) === "retail" ? ' <span class="row-sub">· taxable</span>' : "") + (waived ? ' <span class="badge">Waived</span>' : "") + "</td>" +
-        '<td><input class="qty" data-line-qty="' + i + '" type="number" min="0" step="1" value="' + esc(l.qty == null ? "" : l.qty) + '" placeholder="Qty" aria-label="Quantity"' + (waived ? " disabled" : "") + "></td>" +
-        '<td><input class="price" data-line-price="' + i + '" type="number" min="0" step="0.01" value="' + esc(price) + '" placeholder="TBD" aria-label="Price"' + (waived ? " disabled" : "") + "></td>" +
-        "<td>" + (waived ? "Waived" : (amt == null ? "TBD" : money(amt))) + "</td>" +
-        "<td>" + feeBtns + "</td></tr>";
-    }).join("") || '<tr><td colspan="5" class="empty">Cart is empty</td></tr>';
+      // v35: one readable line per item: name and kind on top, "qty × price" underneath, amount on the right.
+      const kindLbl = { product: "Injectable", retail: "Retail · taxable", package: "Package", membership: "Membership", service: "Service" }[lineKind(l)] || (l.kind || "Service");
+      return '<div class="cart-line">' +
+        '<div class="cart-line-main"><div class="cart-line-name">' + esc(l.name || "") + (waived ? ' <span class="badge">Waived</span>' : "") + '</div><div class="cart-line-kind">' + esc(kindLbl) + "</div>" +
+        '<div class="cart-line-math"><input class="qty" data-line-qty="' + i + '" type="number" min="0" step="1" value="' + esc(l.qty == null ? "" : l.qty) + '" placeholder="Qty" aria-label="Quantity"' + (waived ? " disabled" : "") + ">" +
+        '<span class="cart-x">' + esc(l.unit || "") + " ×</span>" +
+        '<span class="cart-dollar">$</span><input class="price" data-line-price="' + i + '" type="number" min="0" step="0.01" value="' + esc(price) + '" placeholder="TBD" aria-label="Price"' + (waived ? " disabled" : "") + "></div></div>" +
+        '<div class="cart-line-amt">' + (waived ? "Waived" : (amt == null ? "TBD" : money(amt))) + "</div>" +
+        '<div class="cart-line-act">' + feeBtns + "</div></div>";
+    }).join("") || '<div class="empty">Cart is empty. Add services, products or packages on the left.</div>';
+    const payLines = (inv.payments || []).filter(function (pay) { return pay.status !== "Refunded" && pay.status !== "Voided" && typeof pay.amount === "number" && pay.amount > 0; }).map(function (pay) {
+      return '<div class="sum-pay"><span>' + esc(pay.method === "Account credit" ? "Credit applied" : ((pay.method || "Payment") + " payment")) + '</span><span>−' + money(pay.amount) + "</span></div>";
+    }).join("");
     const balLabel = t.balance == null ? (t.tbd ? "TBD" : "—") : money(t.balance);
     const amountVal = (t.balance != null && t.balance > 0 && !t.tbd) ? esc(String(t.balance)) : "";
     const q = state.posSearch || "";
@@ -1586,10 +1613,11 @@
         '<div class="pos-catalog-pane">' +
           '<div class="pos-cat-tabs" role="tablist">' +
             '<button type="button" class="btn tiny' + ((state.posCatalogTab || "services") === "services" ? " primary" : "") + '" data-pos-cat-tab="services">Services</button>' +
-            '<button type="button" class="btn tiny' + (state.posCatalogTab === "products" ? " primary" : "") + '" data-pos-cat-tab="products">Products</button></div>' +
+            '<button type="button" class="btn tiny' + (state.posCatalogTab === "products" ? " primary" : "") + '" data-pos-cat-tab="products">Products</button>' +
+            '<button type="button" class="btn tiny' + (state.posCatalogTab === "packages" ? " primary" : "") + '" data-pos-cat-tab="packages">Packages &amp; Memberships</button></div>' +
           (inv.finalized ? '<p class="row-sub">This receipt is locked.</p>' :
-            '<label class="sr-only" for="posSearch">Search ' + ((state.posCatalogTab || "services") === "products" ? "products" : "services") + "</label>" +
-            '<input id="posSearch" type="search" placeholder="Search ' + ((state.posCatalogTab || "services") === "products" ? "products" : "services") + '" value="' + esc(q) + '" autocomplete="off">' +
+            '<label class="sr-only" for="posSearch">Search ' + ({ products: "products", packages: "packages and memberships" }[state.posCatalogTab] || "services") + "</label>" +
+            '<input id="posSearch" type="search" placeholder="Search ' + ({ products: "products", packages: "packages and memberships" }[state.posCatalogTab] || "services") + '" value="' + esc(q) + '" autocomplete="off">' +
             '<input id="posQty" class="qty" type="hidden" value="1" aria-hidden="true">' +
             pendingNoteChargesHtml(inv) +
             ((isCoordinatorRole() || state.actingRole === "Clinic Manager" || isOwnerRole()) && !pendingNoteChargesForPatient(inv.patientId, inv).length ? '<button type="button" class="btn tiny" data-add-note-charges="' + esc(inv.id) + '">Add charges from note</button>' : "") +
@@ -1597,33 +1625,37 @@
             '<div id="posCatalogResults" class="pos-catalog-list">' + posCatalogListHtml(inv, q) + "</div>") +
         "</div>" +
         '<div class="pos-cart-pane">' +
-          "<h3>Cart</h3>" +
-          '<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th><th></th></tr></thead><tbody>' + lines + "</tbody></table>" +
+          '<div class="cart-head"><h3>Cart</h3><span class="row-sub">' + esc(inv.id) + "</span>" + (inv.status === "Paid" ? badge("Paid") : badge(inv.status || "Draft")) + "</div>" +
+          '<div class="cart-lines">' + lines + "</div>" +
           '<div class="pos-summary">' +
             '<div class="sum-sub"><span>Subtotal</span><span>' + (t.tbd && !t.sum ? "TBD" : money(t.sum || 0)) + "</span></div>" +
             '<div class="sum-tax"' + (t.retailAny ? "" : " hidden") + "><span>Tax</span><span>" + money(t.tax || 0) + "</span></div>" +
             '<div class="sum-total"><span>Total</span><span>' + esc(t.label) + "</span></div>" +
-            (credit > 0 ? '<div class="sum-credit"><span>Available credit ' + money(credit) + "</span>" +
-              (!inv.finalized ? '<button class="btn tiny" type="button" data-apply-credit="' + esc(inv.id) + '">Apply</button>' : "<span></span>") + "</div>" : "") +
-            '<div class="grand"><span>Balance</span><span>' + esc(balLabel) + "</span></div>" +
-            '<div class="sum-status">' + (inv.status === "Paid" ? badge("Paid") : badge(inv.status || "Draft")) + "</div>" +
+            payLines +
+            '<div class="grand"><span>Balance due</span><span>' + esc(balLabel) + "</span></div>" +
+            (credit > 0 && !inv.finalized ? (function () {
+              const use = (t.balance != null && !t.tbd) ? Math.min(credit, Math.max(0, t.balance)) : credit;
+              return '<div class="sum-credit"><span>Patient credit on file <strong>' + money(credit) + "</strong></span>" +
+                (use > 0 ? '<button class="btn tiny primary" type="button" data-apply-credit="' + esc(inv.id) + '">Apply credit</button>' : '<span class="row-sub">Nothing due</span>') + "</div>";
+            })() : (credit > 0 ? '<div class="sum-credit"><span>Patient credit on file ' + money(credit) + "</span><span></span></div>" : "")) +
           "</div>" +
           (inv.finalized
             ? ('<div class="bill-complete">Bill complete · receipt locked</div>' +
                '<div class="actions" style="margin-top:10px">' +
                '<button class="btn small" type="button" data-print-receipt="' + esc(inv.id) + '">Print receipt</button>' +
                '<button class="btn small" type="button" data-email-receipt="' + esc(inv.id) + '">Email receipt</button></div>')
-            : ('<div class="pos-pay">' +
+            : ('<div class="pos-pay-label">Take payment</div><div class="pos-pay">' +
             '<label class="sr-only" for="pay-status">Payment status</label>' +
             '<select id="pay-status" aria-label="Payment status">' + paymentStatusOptions("Paid") + "</select>" +
             '<label class="sr-only" for="pay-amount">Payment amount</label>' +
             '<input id="pay-amount" class="qty" type="number" min="0" step="0.01" placeholder="Amount" aria-label="Payment amount" value="' + amountVal + '">' +
             '<button class="btn small primary" type="button" data-record-pay="' + esc(inv.id) + '">Record payment</button></div>' +
-            '<div class="actions" style="margin-top:10px">' +
+            '<div class="actions pos-main-acts" style="margin-top:10px">' +
             '<button class="btn small primary" type="button" data-complete-sale="' + esc(inv.id) + '">Complete sale</button>' +
+            '<button class="btn small" type="button" data-print-receipt="' + esc(inv.id) + '">Print receipt</button></div>' +
+            '<details class="pos-more"><summary>More options</summary><div class="actions">' +
             '<button class="btn small" type="button" data-finalize-receipt="' + esc(inv.id) + '">Finalize receipt</button>' +
-            '<button class="btn small" type="button" data-print-receipt="' + esc(inv.id) + '">Print receipt</button>' +
-            '<button class="btn small" type="button" data-add-remaining="' + esc(inv.id) + '">Add remaining to patient balance</button></div>')) +
+            '<button class="btn small" type="button" data-add-remaining="' + esc(inv.id) + '">Add remaining to patient balance</button></div></details>')) +
         "</div>" +
         posReceiptHtml(inv, p, t) +
       "</div>" +
@@ -1869,8 +1901,8 @@
     addAudit({ action: "Applied patient credit", recordType: "Invoice", recordId: inv.id,
       recordPath: { page: "pos", invoiceId: inv.id },
       changes: [{ field: "credit applied", before: money(before), after: money(use) }, { field: "credit remaining", before: money(before), after: money(p.credit) }] });
-    toast("Applied " + money(use) + " credit");
-    refreshInvoicePopup();
+    toast("Applied " + money(use) + " credit · balance now " + money(Math.max(0, invoiceTotals(inv).balance || 0)));
+    refreshPosView();
   }
   function addRemainingToBalance(invId) {
     const inv = invoice(invId); if (!inv || inv.finalized) return;
@@ -1889,7 +1921,7 @@
       recordPath: { page: "patients", selected: p.id, tab: "ledger" },
       changes: [{ field: "patient balance", before: money(before), after: money(p.accountBalance) }, { field: "invoice remaining", before: money(remain), after: money(0) }] });
     toast("Added " + money(remain) + " to patient balance");
-    refreshInvoicePopup();
+    refreshPosView();
   }
 
 
@@ -1989,7 +2021,7 @@
   function renderInventory() {
     const head = pageHead("Admin", "Inventory", "Lots follow FEFO. Usage posts when an invoice is finalized.", "");
     if (!canManageInventory()) {
-      const body = '<div class="card"><div class="cardbody"><div class="notice">Inventory is available when acting as Clinic Manager or MD / Clinic Owner. Change Acting as in the top bar to open this module.</div></div></div>';
+      const body = '<div class="card"><div class="cardbody"><div class="notice">Inventory is available when acting as Clinic Manager or MD / Admin. Change Acting as in the top bar to open this module.</div></div></div>';
       renderAdminChrome(head, body);
       return;
     }
@@ -2212,18 +2244,32 @@
     return '<p class="row-sub last-note-line" id="lastNoteLink">Last note: <button type="button" class="text-link" data-view-note="' + esc(last.id) + '" data-pid="' + esc(pid) + '">' + esc(label) + "</button></p>";
   }
   function noteOutlineHtml(tpl) {
+    const vals = (state.noteDraft && state.noteDraft.values) || {};
     const items = [{ id: "noteHx", title: "Medical history" }].concat((tpl && tpl.sections || []).map(function (s, i) {
-      return { id: "sec-" + (s.id || i), title: s.title || ("Section " + (i + 1)) };
-    })).concat([{ id: "notePreviewWrap", title: "Generated note" }]);
-    // v34: real tabs built from this template's own sections (plus the required history block and the generated note).
+      return { id: "sec-" + (s.id || i), title: s.title || ("Section " + (i + 1)), hidden: !sectionVisible(s, vals) };
+    })).concat([{ id: "noteChargesTab", title: "Charges" }, { id: "noteInfoTab", title: "Info" }, { id: "notePreviewWrap", title: "Generated note" }]);
+    // v34: real tabs built from this template's own sections. v35: one Medical history tab, sections that spawn from
+    // answers (hidden until needed), then Charges, Info and Generated note.
     return '<nav class="note-outline note-tabs" role="tablist" aria-label="Note sections">' + items.map(function (it, i) {
-      return '<button type="button" role="tab" class="note-tab' + (i === 0 ? " is-active" : "") + '" aria-selected="' + (i === 0) + '" data-note-jump="' + esc(it.id) + '">' + esc(it.title) + "</button>";
+      return '<button type="button" role="tab" class="note-tab' + (i === 0 ? " is-active" : "") + '" aria-selected="' + (i === 0) + '" data-note-jump="' + esc(it.id) + '"' + (it.hidden ? " hidden" : "") + ">" + esc(it.title) + "</button>";
     }).join("") + "</nav>";
+  }
+  function syncSectionVisibility(tpl, values) {
+    let activeGone = false;
+    (tpl && tpl.sections || []).forEach(function (s, i) {
+      const id = "sec-" + (s.id || i);
+      const on = sectionVisible(s, values);
+      const el = document.getElementById(id);
+      if (el) { if (on) el.removeAttribute("data-sec-hidden"); else el.setAttribute("data-sec-hidden", "1"); }
+      const tab = document.querySelector('#modal [data-note-jump="' + id + '"]');
+      if (tab) { tab.hidden = !on; if (!on && tab.classList.contains("is-active")) activeGone = true; }
+    });
+    if (activeGone) showNoteTab("noteHx");
   }
   function showNoteTab(id) {
     const tabs = $$("#modal [data-note-jump]");
     if (!tabs.length) return;
-    if (!tabs.some(function (b) { return b.getAttribute("data-note-jump") === id && document.getElementById(id); })) id = tabs[0].getAttribute("data-note-jump");
+    if (!tabs.some(function (b) { return b.getAttribute("data-note-jump") === id && !b.hidden && document.getElementById(id); })) id = tabs[0].getAttribute("data-note-jump");
     tabs.forEach(function (b) {
       const tid = b.getAttribute("data-note-jump");
       const on = tid === id;
@@ -2282,6 +2328,7 @@
   function questionVisible(q, values) {
     if (!q.showIf) return true;
     const v = values[q.showIf.field];
+    if (q.showIf.has) return !!hasRule(q.showIf, values);
     if (q.showIf.equals !== undefined) return v === q.showIf.equals;
     if (q.showIf.in) return (q.showIf.in || []).indexOf(v) >= 0;
     if (q.showIf.filled) return !!(v && String(v).trim());
@@ -2299,7 +2346,381 @@
     });
     return missing;
   }
+  /* ---------- v35 notes: composed template, Body Map, charges from map, Info tab, medical narrative ---------- */
+  function hasRule(rule, values) {
+    if (!rule || !rule.has) return null;
+    const cur = values && values[rule.field];
+    const list = Array.isArray(cur) ? cur : String(cur || "").split(/\n|,/).map(function (x) { return x.trim(); }).filter(Boolean);
+    return (rule.has || []).some(function (h) { return list.indexOf(h) >= 0; });
+  }
+  function sectionVisible(sec, values) {
+    if (!sec || !sec.showIf) return true;
+    return fieldVisible(sec, values || {});
+  }
+  function procedureTemplateFor(tpl) {
+    const aes = state.actingRole === "Aesthetician" || /^aes-/.test((tpl && (tpl.familyId || tpl.id)) || "");
+    return getNoteTemplate(aes ? "aes-treatment" : "cos-procedure");
+  }
+  function composedNoteName(tpl, draft) {
+    if (!tpl) return "Note";
+    if (!(draft && draft.withProcedure)) return tpl.name;
+    const aes = state.actingRole === "Aesthetician" || /^aes-/.test(tpl.familyId || tpl.id || "");
+    if (/^(inj-|aes-)/.test(tpl.familyId || tpl.id || "")) return tpl.name + " and Procedure";
+    return (aes ? "Aesthetic" : "Injectable") + " Consult and Procedure";
+  }
+  function noteTemplateForDraft(draft) {
+    // Template used by the editor: medical-history sections removed (the editor's own Medical history tab covers it),
+    // plus one Procedure tab when "Add procedure" was chosen on a consult.
+    if (!draft || !draft.templateId) return null;
+    const base = getNoteTemplate(draft.templateId) || (BRIZZA.NOTE_TEMPLATES || []).find(function (t) { return t.id === draft.templateId; });
+    if (!base) return null;
+    const out = Object.assign({}, base, { sections: (base.sections || []).filter(function (s) { return !isHxSection(s); }) });
+    if (draft.withProcedure) {
+      const proc = procedureTemplateFor(base);
+      if (proc) {
+        const fields = [];
+        let mapSec = null;
+        const taken = {};
+        out.sections.forEach(function (s) { (s.fields || []).forEach(function (f) { taken[f.id] = true; }); });
+        (proc.sections || []).forEach(function (s) {
+          if ((s.fields || []).some(function (f) { return f.type === "facemap"; })) { mapSec = s; return; }
+          fields.push(normalizeNoteField({ id: "proc-h-" + s.id, type: "section", label: s.title, showIf: s.showIf || null }));
+          (s.fields || []).forEach(function (f) {
+            if (taken[f.id]) return; // asked once (e.g. Screening is already in the consult)
+            const c = Object.assign({}, f);
+            if (s.showIf && !c.showIf) c.showIf = s.showIf;
+            fields.push(c);
+          });
+        });
+        out.sections = out.sections.concat([{ id: "procedure", title: "Procedure", fields: fields }]);
+        if (mapSec && !templateHasType(out, "facemap")) out.sections.push({ id: "map", title: "Body Map", fields: mapSec.fields });
+        out.hasProducts = proc.hasProducts;
+      }
+    }
+    out.composedName = composedNoteName(base, draft);
+    return out;
+  }
+  function consentDateIso(rec) {
+    const raw = rec && rec.signedAt;
+    if (!raw) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return String(raw).slice(0, 10);
+    const d = new Date(String(raw).replace(/\s*ET$/, "").replace(/a\.m\./, "AM").replace(/p\.m\./, "PM"));
+    if (isNaN(d)) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function consentsOnDos(p, dos) {
+    return ((p && p.consentRecords) || []).filter(function (r) { return !r.archived && r.signedAt && consentDateIso(r) === dos; }).map(function (r) {
+      const f = (BRIZZA.CONSENT_FORMS || []).find(function (x) { return x.id === r.formId; });
+      return (f && f.title) || r.formId;
+    });
+  }
+  function consentAttachHtml(f, value, draft) {
+    const p = patient(draft.pid);
+    const dos = draft.date || todayET();
+    const opts = consentsOnDos(p, dos);
+    const picked = Array.isArray(value) ? value : String(value || "").split(/\n|,/).map(function (x) { return x.trim(); }).filter(Boolean);
+    const star = f.required ? requiredMark() : "";
+    const boxes = opts.map(function (o, i) {
+      const rid = "nf-" + f.id + "-" + i;
+      return '<label class="choice" for="' + esc(rid) + '"><input type="checkbox" id="' + esc(rid) + '" data-nf="' + esc(f.id) + '" data-nf-type="checkbox-group" data-nf-group="1" value="' + esc(o) + '"' + (picked.indexOf(o) >= 0 ? " checked" : "") + ">" + esc(o) + "</label>";
+    }).join("");
+    return '<div class="field w-full consent-attach" data-field-id="' + esc(f.id) + '"' + (f.showIf ? ' data-show-if-field="' + esc(f.showIf.field || "") + '"' : "") + "><fieldset><legend>" + esc(f.label) + star + ' <span class="row-sub">Signed consents from the chart on DOS ' + esc(fmtDate(dos)) + "</span></legend>" +
+      (boxes || '<p class="row-sub">No consent signed on this date of service yet. Sign one under Consents on the visit card, then reopen this tab.</p><input type="hidden" data-nf="' + esc(f.id) + '" data-nf-type="checkbox-group" data-nf-group="1" value="">') + "</fieldset></div>";
+  }
+  /* Body Map: face (default), underarms, full body. Regions are drawn over a simple line illustration. */
+  const BODY_VIEWS = {
+    face: { label: "Face", viewBox: "0 0 240 300",
+      art: '<path class="bm-skin" d="M120 18c-46 0-78 34-80 84-1 22 2 44 8 62 8 26 20 50 38 68 10 10 22 16 34 16s24-6 34-16c18-18 30-42 38-68 6-18 9-40 8-62-2-50-34-84-80-84z"/>' +
+        '<path class="bm-skin" d="M40 118c-10-4-16 4-14 16 2 14 8 26 18 30M200 118c10-4 16 4 14 16-2 14-8 26-18 30"/>' +
+        '<path class="bm-line" d="M66 104c10-8 26-10 40-6M134 98c14-4 30-2 40 6"/>' +
+        '<path class="bm-line" d="M72 122c8-6 22-6 30 0-8 6-22 6-30 0zM138 122c8-6 22-6 30 0-8 6-22 6-30 0z"/>' +
+        '<circle class="bm-iris" cx="87" cy="122" r="4"/><circle class="bm-iris" cx="153" cy="122" r="4"/>' +
+        '<path class="bm-line" d="M120 126v38M108 170c4 4 8 5 12 5s8-1 12-5"/><path class="bm-line" d="M104 166c2-4 6-6 8-4M136 166c-2-4-6-6-8-4"/>' +
+        '<ellipse class="bm-nostril" cx="111" cy="168" rx="4" ry="2.4"/><ellipse class="bm-nostril" cx="129" cy="168" rx="4" ry="2.4"/>' +
+        '<path class="bm-lip" d="M98 196c8-6 16-7 22-3 6-4 14-3 22 3-8 4-14 6-22 6s-14-2-22-6z"/><path class="bm-lip" d="M98 196c8 10 16 13 22 13s14-3 22-13"/>' +
+        '<path class="bm-line" d="M120 252v30M84 246c-6 14-8 26-8 40M156 246c6 14 8 26 8 40"/>',
+      regions: [
+        ["forehead-l", "Left forehead", "M76 56c12-12 28-18 44-18v40c-16 0-32 4-46 10z"], ["forehead-r", "Right forehead", "M120 38c16 0 32 6 44 18l2 32c-14-6-30-10-46-10z"],
+        ["glabella", "Glabella", "M108 86h24l-2 22h-20z"], ["brow-l", "Left brow", "M64 94c12-8 28-10 42-6l-2 12c-14-2-28 0-38 6z"], ["brow-r", "Right brow", "M134 88c14-4 30-2 42 6l-2 12c-10-6-24-8-38-6z"],
+        ["temple-l", "Left temple", "M44 86c4-12 12-24 22-30l6 34-24 12z"], ["temple-r", "Right temple", "M174 56c10 6 18 18 22 30l-4 16-24-12z"],
+        ["crows-l", "Left crow's feet", "M50 112l18 0 2 22-20 6z"], ["crows-r", "Right crow's feet", "M172 112h18l0 28-20-6z"],
+        ["undereye-l", "Left under-eye", "M72 132c10 4 22 4 32 0l-2 12c-10 4-20 4-28 0z"], ["undereye-r", "Right under-eye", "M136 132c10 4 22 4 32 0l-2 12c-8 4-18 4-28 0z"],
+        ["bunny", "Bunny lines", "M110 128h20l-2 20h-16z"], ["nostril-l", "Left nostril", "M102 158h14v16h-16z"], ["nostril-r", "Right nostril", "M124 158h14l2 16h-16z"],
+        ["cheek-l", "Left cheek", "M58 146c14 6 30 10 44 8l-6 26c-16 0-30-6-40-16z"], ["cheek-r", "Right cheek", "M138 154c14 2 30-2 44-8l2 18c-10 10-24 16-40 16z"],
+        ["nlf-l", "Left nasolabial fold", "M96 172l8 4-6 22-8-4z"], ["nlf-r", "Right nasolabial fold", "M136 176l8-4 6 22-8 4z"],
+        ["lip-upper", "Upper lip", "M98 190h44v8H98z"], ["lip-lower", "Lower lip", "M100 199h40v10h-40z"],
+        ["perioral", "Perioral", "M90 182l8 0-2 30-8-2zM142 182h8l2 28-8 2z"], ["dao-l", "Left DAO / marionette", "M86 212l14 4-4 20-14-6z"], ["dao-r", "Right DAO / marionette", "M140 216l14-4 4 18-14 6z"],
+        ["chin", "Chin", "M102 214h36l-4 30h-28z"], ["masseter-l", "Left masseter", "M50 168l20 10-2 40-16-16z"], ["masseter-r", "Right masseter", "M170 178l20-10 -2 34-16 16z"],
+        ["jaw-l", "Left jawline", "M64 222l22 14-4 10-24-16z"], ["jaw-r", "Right jawline", "M154 236l22-14 6 8-24 16z"], ["neck", "Neck / platysma", "M88 254h64l4 34H84z"]
+      ] },
+    axilla: { label: "Underarms", viewBox: "0 0 240 260",
+      art: '<path class="bm-skin" d="M120 30c-14 0-24 10-24 24s10 26 24 26 24-12 24-26-10-24-24-24z"/><path class="bm-skin" d="M84 92c-16 0-30-30-34-70l-16 2c2 46 20 84 40 98l4 120h84l4-120c20-14 38-52 40-98l-16-2c-4 40-18 70-34 70z"/>',
+      regions: [["axilla-l", "Left axilla", "M58 96c8 4 18 8 26 10l-2 26c-10-2-20-8-26-16z"], ["axilla-r", "Right axilla", "M156 106c8-2 18-6 26-10l2 20c-6 8-16 14-26 16z"]] },
+    body: { label: "Full body", viewBox: "0 0 240 420",
+      art: '<circle class="bm-skin" cx="120" cy="36" r="22"/><path class="bm-skin" d="M92 66h56l20 10 14 100-14 4-12-80-2 100 10 200h-24l-20-170-20 170H76l10-200-2-100-12 80-14-4 14-100z"/>',
+      regions: [["b-neck", "Neck", "M108 58h24v12h-24z"], ["b-chest", "Décolleté / chest", "M92 72h56v30H92z"], ["b-arm-l", "Left upper arm", "M60 82l14-4 6 40-14 4z"], ["b-arm-r", "Right upper arm", "M166 78l14 4-6 40-14-4z"],
+        ["b-abdomen", "Abdomen", "M92 104h56v56H92z"], ["b-hand-l", "Left hand", "M46 168l14 2-2 16-14-2z"], ["b-hand-r", "Right hand", "M180 170l14-2 2 16-14 2z"],
+        ["b-thigh-l", "Left thigh", "M88 186h28l-4 70H86z"], ["b-thigh-r", "Right thigh", "M124 186h28l2 70h-26z"], ["b-knee-l", "Left knee", "M86 262h24v20H86z"], ["b-knee-r", "Right knee", "M130 262h24v20h-24z"]] }
+  };
+  function bodyRegionName(id) {
+    let hit = null;
+    Object.keys(BODY_VIEWS).forEach(function (k) { (BODY_VIEWS[k].regions || []).forEach(function (r) { if (r[0] === id) hit = r[1]; }); });
+    return hit;
+  }
+  function mapProductList(tpl) {
+    const kind = (tpl && tpl.hasProducts) || ((tpl && /^aes-/.test(tpl.familyId || tpl.id || "")) ? "aesthetics" : "injectables");
+    const cat = BRIZZA.CATALOG || [];
+    if (kind === "aesthetics") return cat.filter(function (c) { return c.kind === "retail" || c.id === "chemical-peel"; }).map(function (c) { return c.name; });
+    if (kind === "microneedling") return ["Hyaluronic acid serum", "Growth factor serum", "Exosome serum"];
+    return cat.filter(function (c) { return c.kind === "product" && c.trackLots; }).map(function (c) { return c.name; }).concat(["Hyaluronidase (dissolve)"]);
+  }
+  function mapUnitFor(name) {
+    const c = catalogByName(name);
+    return (c && c.unit) ? (c.unit === "unit" ? "units" : c.unit + "s") : (/Hyaluronidase/.test(name) ? "vials" : "mL");
+  }
+  function mapTotals(draft) {
+    const totals = {};
+    (draft.mapProducts || []).forEach(function (pr) { totals[pr] = 0; });
+    Object.keys(draft.mapUnits || {}).forEach(function (rid) {
+      if (!(draft.facePoints || []).some(function (pt) { return pt.id === rid; })) return;
+      Object.keys(draft.mapUnits[rid] || {}).forEach(function (pr) {
+        if (totals[pr] == null) return;
+        const n = parseFloat(draft.mapUnits[rid][pr]);
+        if (!isNaN(n)) totals[pr] += n;
+      });
+    });
+    return totals;
+  }
+  function syncMapPoints(draft) {
+    (draft.facePoints || []).forEach(function (pt) {
+      const row = (draft.mapUnits || {})[pt.id] || {};
+      let sum = 0, any = false;
+      (draft.mapProducts || []).forEach(function (pr) { const n = parseFloat(row[pr]); if (!isNaN(n)) { sum += n; any = true; } });
+      if (any) pt.units = String(sum);
+    });
+    syncAreasFromFace(draft);
+  }
+  function faceMapHtml(tpl, draft) {
+    if (!faceMapEnabled(tpl) && !templateHasType(tpl, "facemap")) return "";
+    const view = BODY_VIEWS[draft.mapView] ? draft.mapView : "face";
+    const v = BODY_VIEWS[view];
+    const selected = {};
+    (draft.facePoints || []).forEach(function (pt) { selected[pt.id] = pt; });
+    const regions = v.regions.map(function (r) {
+      const on = selected[r[0]] ? " is-on" : "";
+      return '<path class="region' + on + '" data-region="' + esc(r[0]) + '" data-name="' + esc(r[1]) + '" d="' + r[2] + '" tabindex="0" role="button" aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + esc(r[1]) + '"><title>' + esc(r[1]) + "</title></path>";
+    }).join("");
+    const views = Object.keys(BODY_VIEWS).map(function (k) { return '<button type="button" class="seg-btn' + (k === view ? " on" : "") + '" data-map-view="' + k + '">' + BODY_VIEWS[k].label + "</button>"; }).join("");
+    const prods = mapProductList(tpl);
+    const picked = draft.mapProducts || [];
+    const prodChips = prods.map(function (pr) { const on = picked.indexOf(pr) >= 0; return '<label class="reason-chip' + (on ? " is-on" : "") + '"><input type="checkbox" data-map-product value="' + esc(pr) + '"' + (on ? " checked" : "") + "> " + esc(pr) + "</label>"; }).join("");
+    const pts = draft.facePoints || [];
+    const totals = mapTotals(draft);
+    const table = (pts.length && picked.length)
+      ? '<table class="map-table"><thead><tr><th>Area</th>' + picked.map(function (pr) { return "<th>" + esc(pr) + ' <span class="row-sub">(' + esc(mapUnitFor(pr)) + ")</span></th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+        pts.map(function (pt) {
+          const row = (draft.mapUnits || {})[pt.id] || {};
+          return "<tr><td>" + esc(pt.name) + "</td>" + picked.map(function (pr) { return '<td><input inputmode="decimal" data-map-cell="' + esc(pt.id) + "|" + esc(pr) + '" value="' + esc(row[pr] || "") + '" aria-label="' + esc(pr + " for " + pt.name) + '"></td>'; }).join("") +
+            '<td><button type="button" class="btn tiny x" data-face-remove="' + esc(pt.id) + '" aria-label="Remove ' + esc(pt.name) + '">×</button></td></tr>';
+        }).join("") +
+        '</tbody><tfoot><tr><th>Total</th>' + picked.map(function (pr) { return '<th data-map-total="' + esc(pr) + '">' + (totals[pr] || 0) + "</th>"; }).join("") + "<th></th></tr></tfoot></table>"
+      : '<p class="row-sub">' + (pts.length ? "Pick the products used to build the table." : "Tap an area on the map, then pick products. Each area gets a row; each product a column.") + "</p>" +
+        (pts.length ? '<div class="map-areas">' + pts.map(function (pt) { return '<span class="badge">' + esc(pt.name) + ' <button type="button" class="btn-x" data-face-remove="' + esc(pt.id) + '" aria-label="Remove ' + esc(pt.name) + '">×</button></span>'; }).join(" ") + "</div>" : "");
+    return '<div class="face-map body-map" id="faceMap">' +
+      '<div class="bm-left"><div class="seg bm-views" role="group" aria-label="Body Map view">' + views + "</div>" +
+      '<svg viewBox="' + v.viewBox + '" role="img" aria-label="Body Map, ' + esc(v.label) + '">' + v.art + regions + "</svg></div>" +
+      '<div class="bm-right"><div class="bm-label">Products used</div><div class="reason-chips bm-products">' + prodChips + "</div>" +
+      '<div class="bm-table" id="facePoints">' + table + "</div>" +
+      '<p class="row-sub">Totals by product go to the Charges tab for approval. Locations stay in the note only.</p></div></div>';
+  }
+  function repaintFaceMap(draft) {
+    const root = $("#faceMap");
+    if (!root) return;
+    const tpl = noteTemplateForDraft(draft) || {};
+    root.outerHTML = faceMapHtml(tpl, draft);
+    bindFaceMap(draft);
+    updateNoteSignState();
+    refreshMapCharges(draft);
+  }
+  function bindFaceMap(draft) {
+    const root = $("#faceMap");
+    if (!root || !draft) return;
+    const toggle = function (id, name) {
+      draft.facePoints = draft.facePoints || [];
+      const i = draft.facePoints.findIndex(function (pt) { return pt.id === id; });
+      if (i >= 0) draft.facePoints.splice(i, 1);
+      else draft.facePoints.push({ id: id, name: name || bodyRegionName(id) || id, units: "" });
+      draft.previewEdited = false;
+      syncAreasFromFace(draft);
+      repaintFaceMap(draft);
+    };
+    $$("[data-region]", root).forEach(function (el) {
+      const act = function (e) { e.preventDefault(); toggle(el.getAttribute("data-region"), el.getAttribute("data-name")); };
+      el.addEventListener("click", act);
+      el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") act(e); });
+    });
+    $$("[data-face-remove]", root).forEach(function (btn) {
+      btn.addEventListener("click", function (e) { e.preventDefault(); toggle(btn.getAttribute("data-face-remove")); });
+    });
+    $$("[data-map-view]", root).forEach(function (btn) {
+      btn.addEventListener("click", function (e) { e.preventDefault(); draft.mapView = btn.getAttribute("data-map-view"); repaintFaceMap(draft); });
+    });
+    $$("[data-map-product]", root).forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        draft.mapProducts = $$("[data-map-product]", root).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        draft.previewEdited = false;
+        syncMapPoints(draft);
+        repaintFaceMap(draft);
+      });
+    });
+    $$("[data-map-cell]", root).forEach(function (inp) {
+      inp.addEventListener("input", function () {
+        const bits = inp.getAttribute("data-map-cell").split("|");
+        draft.mapUnits = draft.mapUnits || {};
+        draft.mapUnits[bits[0]] = draft.mapUnits[bits[0]] || {};
+        draft.mapUnits[bits[0]][bits[1]] = inp.value;
+        draft.previewEdited = false;
+        syncMapPoints(draft);
+        const totals = mapTotals(draft);
+        $$("[data-map-total]", root).forEach(function (th) { th.textContent = totals[th.getAttribute("data-map-total")] || 0; });
+        refreshMapCharges(draft);
+        updateNoteSignState();
+      });
+    });
+  }
+  function mapChargeLines(draft) {
+    const totals = mapTotals(draft || {});
+    return Object.keys(totals).filter(function (k) { return totals[k] > 0; }).map(function (k) {
+      const c = catalogByName(k);
+      return noteChargeLine({ name: k, qty: totals[k], unitPrice: c && c.price != null ? c.price : null });
+    });
+  }
+  function mapChargesHtml(draft) {
+    const lines = mapChargeLines(draft);
+    if (!lines.length) return '<div class="map-charges" id="mapCharges"><p class="row-sub">Nothing from the Body Map yet. Product totals appear here to approve.</p></div>';
+    const approved = (draft.charges || []).map(function (c) { return c.name + "|" + c.qty; });
+    return '<div class="map-charges" id="mapCharges"><div class="bm-label">From the Body Map</div><table class="table"><thead><tr><th>Product</th><th>Total</th><th>Price</th><th>Amount</th><th></th></tr></thead><tbody>' +
+      lines.map(function (l) {
+        const ok = approved.indexOf(l.name + "|" + l.qty) >= 0;
+        return "<tr><td>" + esc(l.name) + "</td><td>" + esc(String(l.qty)) + " " + esc(mapUnitFor(l.name)) + "</td><td>" + (l.unitPrice != null ? money(l.unitPrice) : "Set price") + "</td><td>" + (l.amount != null ? money(l.amount) : "—") + "</td><td>" +
+          (ok ? '<span class="badge good">Approved</span>' : '<button type="button" class="btn tiny primary" data-map-approve="' + esc(l.name) + '">Approve</button>') + "</td></tr>";
+      }).join("") + '</tbody></table><button type="button" class="btn tiny" data-map-approve="*">Approve all</button></div>';
+  }
+  function refreshMapCharges(draft) {
+    const box = $("#mapCharges");
+    if (box) box.outerHTML = mapChargesHtml(draft);
+  }
+  function approveMapCharges(name) {
+    const draft = state.noteDraft;
+    if (!draft) return;
+    draft.values = collectNoteValues();
+    draft.charges = $("#emnChargeRows") ? collectEmnCharges() : (draft.charges || []);
+    mapChargeLines(draft).forEach(function (l) {
+      if (name !== "*" && l.name !== name) return;
+      const i = draft.charges.findIndex(function (c) { return c.name === l.name; });
+      if (i >= 0) draft.charges[i] = l; else draft.charges.push(l);
+    });
+    draft.activeTab = "noteChargesTab";
+    paintNoteComposer();
+    toast("Charges approved; the Clinical Coordinator sees them on the invoice button");
+  }
+  function noteInfoTabHtml(draft, tpl) {
+    const ap = draft.apptId ? appt(draft.apptId) : null;
+    const info = draft.info || {};
+    const staffOpts = function (selected) {
+      return '<option value=""></option>' + (BRIZZA.STAFF || []).map(function (s) { return "<option" + (s.name === selected ? " selected" : "") + ">" + esc(s.name) + "</option>"; }).join("");
+    };
+    const dis = canEditNoteMeta() ? "" : " disabled";
+    const name = info.title || ((tpl && tpl.composedName) || "Note") + " " + fmtDate(draft.date);
+    const ma = (BRIZZA.STAFF || []).find(function (s) { return s.role === "Medical Assistant"; });
+    return '<section class="note-sec" id="noteInfoTab"><h3 class="section-title">Info</h3><div class="formgrid">' +
+      '<div class="field full"><label for="niTitle">Note name</label><input id="niTitle" data-ni="title" value="' + esc(name) + '"></div>' +
+      '<div class="field"><label for="niDos">Date of service (DOS)</label><input id="niDos" type="date" data-ni="dos" value="' + esc(draft.date || "") + '"></div>' +
+      '<div class="field"><label for="niPrimary">Primary provider</label><select id="niPrimary" data-ni="primaryProvider"' + dis + ">" + staffOpts(info.primaryProvider || (ap && ap.provider) || actingName()) + "</select></div>" +
+      '<div class="field"><label for="niSecondary">Secondary provider</label><select id="niSecondary" data-ni="secondaryProvider"' + dis + ">" + staffOpts(info.secondaryProvider || "") + "</select></div>" +
+      '<div class="field"><label for="niAssistant">Assistant</label><select id="niAssistant" data-ni="assistant"' + dis + ">" + staffOpts(info.assistant != null ? info.assistant : ((ma && ma.name) || "")) + "</select></div>" +
+      '<div class="field"><label for="niNext">Next appointment</label><input id="niNext" type="date" data-ni="nextAppointmentDate" value="' + esc(info.nextAppointmentDate || "") + '"></div>' +
+      "</div>" + (dis ? '<p class="row-sub">Providers are set by the clinical team.</p>' : "") + "</section>";
+  }
+  function readNoteInfo(draft) {
+    draft.info = draft.info || {};
+    $$("[data-ni]").forEach(function (el) { draft.info[el.getAttribute("data-ni")] = el.value; });
+    if (draft.info.dos) draft.date = draft.info.dos;
+    return draft.info;
+  }
+  function listText(v) {
+    const arr = Array.isArray(v) ? v : String(v || "").split(/\n|,/).map(function (x) { return x.trim(); }).filter(Boolean);
+    const clean = arr.filter(function (x) { return x && x !== "None of these"; });
+    if (!clean.length) return "";
+    if (clean.length === 1) return clean[0];
+    return clean.slice(0, -1).join(", ") + " and " + clean[clean.length - 1];
+  }
+  function isProcedureTemplate(tpl, draft) {
+    const id = (tpl && (tpl.familyId || tpl.id)) || "";
+    return !!(draft && draft.withProcedure) || ["inj-procedure", "cos-procedure", "aes-procedure", "aes-treatment", "microneedling"].indexOf(id) >= 0;
+  }
+  function procedureNarrative(tpl, values, draft) {
+    // v35 (item 46): reads like a clinical note rather than a field dump.
+    const v = values || {};
+    const p = patient(draft.pid);
+    const out = [];
+    const what = listText(v.procedures) || listText(v.services) || listText(v.mnAreas ? ["microneedling"] : []) || (tpl && tpl.name ? tpl.name.toLowerCase() : "treatment");
+    const procList = listText(v.procedures) || listText(v.services);
+    if (draft && draft.withProcedure) out.push((p ? "Patient" : "The patient") + " presented for consultation and treatment" + (procList ? " (" + procList.toLowerCase() + ")" : "") + ".");
+    else out.push((p ? "Patient" : "The patient") + " presented for " + what.toLowerCase() + ".");
+    const screen = Array.isArray(v.screening) ? v.screening : [];
+    if (screen.length) out.push(screen.indexOf("None of these") >= 0 && screen.length === 1 ? "Screening was negative for contraindications." : "Screening noted: " + listText(screen) + ".");
+    const consents = listText(v.consent || v.consentConfirmed);
+    out.push("The risks, benefits, alternatives and expected results were explained, all questions were answered, and informed consent was obtained" + (consents && consents !== "Yes" ? " (" + consents + ", signed " + fmtDate(draft.date) + ")" : "") + ".");
+    if (v.prep && listText(v.prep)) out.push("Preparation: " + listText(v.prep).toLowerCase() + ".");
+    const totals = mapTotals(draft);
+    const prods = Object.keys(totals).filter(function (k) { return totals[k] > 0; });
+    const lot = [v.toxinLot, v.fillerLot, v.productLot].filter(Boolean).join("; ");
+    if (prods.length) out.push("Product used: " + prods.map(function (k) { return k + " " + totals[k] + " " + mapUnitFor(k); }).join("; ") + (lot ? " (lot " + lot + ")" : "") + (v.dilution ? ", reconstituted at " + v.dilution : "") + ".");
+    else if (v.productLot || v.unitsDocumented) out.push("Product and lot: " + (v.productLot || "not recorded") + (v.unitsDocumented ? ", total " + v.unitsDocumented + " units" : "") + ".");
+    const pts = draft.facePoints || [];
+    if (pts.length) {
+      out.push("Treatment areas: " + pts.map(function (pt) {
+        const row = (draft.mapUnits || {})[pt.id] || {};
+        const parts = (draft.mapProducts || []).filter(function (pr) { return parseFloat(row[pr]) > 0; }).map(function (pr) { return row[pr] + " " + mapUnitFor(pr) + " " + pr; });
+        return pt.name + (parts.length ? " (" + parts.join(", ") + ")" : (pt.units ? " (" + pt.units + " units)" : ""));
+      }).join("; ") + ".");
+    } else if (v.areasTreated) out.push("Treatment areas: " + v.areasTreated + ".");
+    const tech = listText(v.toxinTechnique) || listText(v.fillerTechnique) || v.techniqueNotes;
+    if (tech) out.push("Technique: " + String(tech).replace(/\.$/, "") + ".");
+    if (v.depth) out.push("Microneedling performed at " + v.depth + (v.passes ? " with " + v.passes + " passes" : "") + (listText(v.serum) ? " using " + listText(v.serum).toLowerCase() : "") + ".");
+    if (v.peelProduct) out.push(v.peelProduct + " peel applied" + (v.layers ? " in " + v.layers + " layer(s)" : "") + (v.frost && v.frost !== "None" ? ", frost " + v.frost.toLowerCase() : "") + ".");
+    if (listText(v.addons)) out.push("Add-ons: " + listText(v.addons).toLowerCase() + ".");
+    if (v.aspirated) out.push("Slow, low-pressure injection technique was used.");
+    const tol = v.tolerance || "";
+    out.push("The patient " + (tol && tol !== "Well tolerated" ? "had " + tol.toLowerCase() : "tolerated the procedure well") + (listText(v.reaction) && listText(v.reaction) !== "None" ? ", with " + listText(v.reaction).toLowerCase() + " noted" : ", with no immediate complications") + ".");
+    if (v.aftercareGiven && v.aftercareGiven !== "No") out.push("Verbal and written aftercare instructions were reviewed and provided.");
+    if (listText(v.homeCare)) out.push("Home care recommended: " + listText(v.homeCare).toLowerCase() + ".");
+    const fu = v.followUp || v.nextSession || v.rebook;
+    if (fu) out.push("Follow up " + (fu === "As needed" ? "as needed" : "in " + fu) + ".");
+    return out.join(" ");
+  }
+  function sectionNarrative(tpl, values) {
+    const out = [];
+    (tpl.sections || []).forEach(function (sec) {
+      if (!sectionVisible(sec, values) || sec.id === "procedure") return;
+      const bits = [];
+      (sec.fields || []).forEach(function (f) {
+        if (["section", "static", "facemap", "other", "units-sum", "prose"].indexOf(f.type) >= 0 || !fieldVisible(f, values)) return;
+        const val = Array.isArray(values[f.id]) ? listText(values[f.id]) : String(values[f.id] || "").trim();
+        if (!val) return;
+        bits.push(f.type === "checkbox" ? f.label : (f.label.replace(/\s*\(.*\)$/, "") + ": " + val));
+      });
+      if (bits.length) out.push(sec.title + " — " + bits.join("; ") + ".");
+    });
+    return out.join("\n");
+  }
   function compileNoteSentences(tpl, values, draft) {
+    if (tpl && draft && isProcedureTemplate(tpl, draft)) {
+      const head = draft.withProcedure ? sectionNarrative(Object.assign({}, tpl, { sections: (tpl.sections || []).filter(function (s) { return s.id !== "procedure" && s.id !== "map"; }) }), values || {}) : "";
+      return (head ? head + "\n\n" : "") + procedureNarrative(tpl, values || {}, draft);
+    }
+    if (tpl && !builderQuestions(tpl)) return sectionNarrative(tpl, values || {});
     const qs = builderQuestions(tpl) || [];
     const sentences = [];
     qs.forEach(function (q) {
@@ -2314,10 +2735,10 @@
         const units = (pt.units || "").toString().trim();
         return units ? (pt.name + ", with units recorded as " + units) : pt.name;
       });
-      sentences.push("Areas marked on the face map: " + named.join("; ") + ".");
+      sentences.push("Areas marked on the Body Map: " + named.join("; ") + ".");
     }
     if (!sentences.length) return "";
-    return "This visit note records only the details that were selected or entered. " + sentences.join(" ");
+    return sentences.join(" ");
   }
   function faceMapEnabled(tpl) {
     if (templateHasType(tpl, "facemap")) return true;
@@ -2376,7 +2797,7 @@
     if (input) input.value = draft.values.areasTreated;
     syncUnitsDocumented(draft);
   }
-  function faceMapHtml(tpl, draft) {
+  function legacyFaceMapHtml(tpl, draft) {
     if (!faceMapEnabled(tpl)) return "";
     const selected = {};
     (draft.facePoints || []).forEach(function (pt) { selected[pt.id] = pt; });
@@ -2407,7 +2828,7 @@
       '<input id="faceOtherUnits" data-face-other-units type="text" inputmode="decimal" value="' + esc(draft.otherUnits || "") + '" placeholder="" aria-label="Units for other treatment area">' +
       "</div></div>";
   }
-  function bindFaceMap(draft) {
+  function legacyBindFaceMap(draft) {
     const root = $("#faceMap");
     if (!root || !draft) return;
     const toggle = function (id, name) {
@@ -2889,7 +3310,7 @@
     return raw;
   }
   function marketingAllowedPage(page) {
-    return page === "schedule" || page === "patients";
+    return page === "schedule" || page === "patients" || page === "dashboard" || page === "marketing";
   }
   function enforceRoleRoute() {
     if (!isMarketingRole()) return false;
@@ -2924,6 +3345,10 @@
   }
   function canSeeNav(key) {
     const role = state.actingRole;
+    // v35: Dashboard for everyone; Marketing for Marketing / Manager / MD / Admin; Sales for Manager / MD / Admin.
+    if (key === "dashboard") return true;
+    if (key === "marketing") return canSeeMarketing();
+    if (key === "sales") return canSeeSales();
     if (isMarketingRole(role)) return key === "schedule" || key === "patients";
     if (role === "Medical Assistant") {
       return ["emr", "rooming", "schedule", "patients", "queue"].indexOf(key) >= 0;
@@ -2931,15 +3356,16 @@
     if (role === "Clinical Coordinator") {
       return ["emr", "schedule", "rooming", "patients", "queue", "pos", "quotes"].indexOf(key) >= 0;
     }
-    if (role === "RN / NP Injector" || role === "Aesthetician") {
-      return ["emr", "notes", "schedule", "rooming", "patients", "queue", "quotes", "inventory", "availability"].indexOf(key) >= 0;
+    if (role === "NP Injector" || role === "Aesthetician") {
+      return ["emr", "notes", "schedule", "rooming", "patients", "queue", "quotes"].indexOf(key) >= 0;
     }
-    if (role === "MD / Clinic Owner") {
+    if (role === "MD / Admin") {
       return ["emr", "notes", "notes-mine", "schedule", "rooming", "patients", "queue", "pos", "quotes", "admin", "inventory", "availability"].indexOf(key) >= 0;
     }
     if (role === "Clinic Manager") {
       return ["emr", "notes", "schedule", "rooming", "patients", "queue", "pos", "quotes", "admin", "inventory", "availability"].indexOf(key) >= 0;
     }
+    if (role === "Clinic Manager") return true;
     return key !== "worklist";
   }
   function navIconSvg(key) {
@@ -2956,7 +3382,10 @@
       "notes-mine": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
       admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
       inventory: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
-      availability: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'
+      availability: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+      dashboard: '<rect x="3.5" y="3.5" width="7" height="9" rx="1"/><rect x="13.5" y="3.5" width="7" height="5" rx="1"/><rect x="13.5" y="11.5" width="7" height="9" rx="1"/><rect x="3.5" y="15.5" width="7" height="5" rx="1"/>',
+      marketing: '<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5M7 14l1.5 5h2.5l-1-4.5"/>',
+      sales: '<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>'
     };
     const d = paths[key];
     return d ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + d + "</svg>" : "";
@@ -2973,20 +3402,16 @@
     const quotes = nav(hashFor({ page: "quotes" }), "quotes", "Quotes", "💼");
     const admin = nav(hashFor({ page: "admin", adminTab: state.adminTab || "home" }), "admin", "Admin", "⚙");
     const inv = nav(hashFor({ page: "admin", adminTab: "inventory" }), "inventory", "Inventory" + (canManageInventory() ? "" : " 🔒"), "▣");
-    const avail = nav(hashFor({ page: "admin", adminTab: "availability" }), "availability", "Availability" + (canManageAvailability() ? "" : " 🔒"), "▦");
+    // v35: Dashboard first, then Schedule, then My Day. Patient flow lives inside My Day (Patient Flow view);
+    // Inventory and Availability live only under Admin (MD / Admin and Clinic Manager).
+    const dash = nav(hashFor({ page: "dashboard" }), "dashboard", "Dashboard", "◫");
+    const mkt = nav(hashFor({ page: "marketing" }), "marketing", "Marketing", "✦");
+    const sales = nav(hashFor({ page: "sales" }), "sales", "Sales", "▥");
+    void flow; void inv;
     let main = "";
-    if (isMarketingRole()) main = sched + pats;
-    else if (role === "Medical Assistant") main = today + flow + sched + pats + tasks;
-    else if (role === "Clinical Coordinator") main = today + sched + flow + pats + tasks + pos + quotes;
-    else if (role === "RN / NP Injector" || role === "Aesthetician") main = today + sched + flow + pats + quotes + tasks;
-    else if (role === "MD / Clinic Owner") {
-      main = today + sched + flow + pats + tasks + pos + quotes;
-    }
-    else if (role === "Clinic Manager") main = today + sched + flow + pats + tasks + pos + quotes;
-    else main = today + sched + pats;
-    const clinic = (canSeeNav("admin") ? admin : "") +
-      ((canSeeNav("inventory") && !canSeeNav("admin")) ? inv : "") +
-      ((canSeeNav("availability") && !canSeeNav("admin")) ? avail : "");
+    if (isMarketingRole()) main = dash + sched + pats + mkt;
+    else main = dash + sched + today + pats + tasks + pos + quotes + sales + mkt;
+    const clinic = canSeeNav("admin") ? admin : "";
     return '<div class="nav-label">Workspace</div><nav class="nav" aria-label="Workspace">' + main + "</nav>" +
       (clinic ? '<div class="nav-label">Clinic</div><nav class="nav" aria-label="Clinic">' + clinic + "</nav>" : "");
   }
@@ -3003,7 +3428,10 @@
         (key === "pos" && (state.page === "pos" || state.page === "checkout")) ||
         (key === "quotes" && state.page === "quotes") ||
         (key === "inventory" && state.page === "admin" && state.adminTab === "inventory") ||
-        (key === "emr" && state.page === "emr") ||
+        (key === "emr" && (state.page === "emr" || state.page === "rooming")) ||
+        (key === "dashboard" && state.page === "dashboard") ||
+        (key === "marketing" && state.page === "marketing") ||
+        (key === "sales" && state.page === "sales") ||
         (key === "admin" && state.page === "admin");
       const svg = navIconSvg(key);
       return '<a href="' + href + '" class="' + (active ? "active" : "") + '" data-nav="' + key + '" title="' + String(label).replace(/<[^>]+>/g, "") + '"><span class="ico' + (svg ? " ico-svg" : "") + '" aria-hidden="true">' + (svg || icon) + '</span><span class="nav-text">' + label + "</span></a>";
@@ -3689,14 +4117,44 @@
       (noBand ? "" : '<div class="jewel-band">' + band + "</div>") +
       '<div class="jewel-body">' + (innerHtml || "") + "</div></div>";
   }
+  const STATUS_PATH = ["Scheduled", "Confirmed", "Checked in", "Ready for clinical", "With clinical", "Ready for provider", "With provider", "Ready for checkout", "Checked out"];
+  function nextVisitStatus(s) {
+    const i = STATUS_PATH.indexOf(s);
+    return (i < 0 || i >= STATUS_PATH.length - 1) ? null : STATUS_PATH[i + 1];
+  }
+  function statusProgressHtml(a) {
+    // v35: a quiet step strip so the current step and the next one are easy to read.
+    const i = STATUS_PATH.indexOf(a.status);
+    if (i < 0) return "";
+    const nxt = nextVisitStatus(a.status);
+    return '<span class="status-steps" title="Step ' + (i + 1) + " of " + STATUS_PATH.length + (nxt ? " · Next: " + esc(nxt) : "") + '" style="' + statusStyleVars(a.status) + '">' +
+      STATUS_PATH.map(function (s, k) { return '<i class="' + (k < i ? "done" : k === i ? "now" : "") + '"></i>'; }).join("") +
+      (nxt ? '<span class="status-next">Next: ' + esc(nxt) + "</span>" : '<span class="status-next">Done</span>') + "</span>";
+  }
+  function advanceArrowHtml(a) {
+    const nxt = nextVisitStatus(a.status);
+    if (!nxt || isMarketingRole() || !canSetVisitStatus(nxt)) return "";
+    return '<button type="button" class="adv-arrow" data-room-advance="' + esc(a.id) + '" title="Advance to ' + esc(nxt) + '" aria-label="Advance to ' + esc(nxt) + '" style="' + statusStyleVars(nxt) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>';
+  }
   function statusMenuItemsHtml(a) {
-    return visitStatuses().map(function (s) {
+    // v35: My Day keeps the full list; every other view shows the current status, later ones, No-show and Canceled.
+    const full = state.page === "emr" && myDayView() !== "flow";
+    const ci = STATUS_PATH.indexOf(a.status);
+    const nxt = nextVisitStatus(a.status);
+    const list = STATUS_PATH.concat(["No-show", "Canceled"]).filter(function (s) {
+      if (visitStatuses().indexOf(s) < 0) return false;
+      if (full || ci < 0) return true;
+      if (s === "No-show" || s === "Canceled") return true;
+      const k = STATUS_PATH.indexOf(s);
+      return k >= ci;
+    });
+    return '<div class="status-menu-now">Now <strong>' + esc(a.status) + "</strong>" + (nxt ? " · next " + esc(nxt) : "") + "</div>" + list.map(function (s) {
       const allow = canSetVisitStatus(s);
       const cur = a.status === s;
-      return '<button type="button" class="status-menu-item' + (cur ? " is-current" : "") + (allow ? "" : " is-disabled") + '" role="option" aria-selected="' + (cur ? "true" : "false") + '"' +
+      return '<button type="button" class="status-menu-item' + (cur ? " is-current" : "") + (s === nxt ? " is-next" : "") + (allow ? "" : " is-disabled") + '" role="option" aria-selected="' + (cur ? "true" : "false") + '"' +
         (allow ? ' data-status-pick="' + esc(a.id) + '" data-status-value="' + esc(s) + '"' : " disabled") +
         (allow ? "" : ' title="Not available for this role"') + ">" +
-        statusIconSvg(statusMeta(s).icon) + "<span>" + esc(s) + "</span></button>";
+        statusIconSvg(statusMeta(s).icon) + "<span>" + esc(s) + "</span>" + (cur ? '<em class="sm-tag">Current</em>' : (s === nxt ? '<em class="sm-tag next">Next</em>' : "")) + "</button>";
     }).join("");
   }
   function closeStatusMenu() {
@@ -3928,7 +4386,7 @@
 
   function isOwnerRole(role) {
     role = role || state.actingRole;
-    return role === "MD / Clinic Owner";
+    return role === "MD / Admin";
   }
   function canWaiveFees(role) {
     role = role || state.actingRole;
@@ -3961,7 +4419,7 @@
     if (isMaRole(role)) return true;
     if (tpl && tpl.roles && tpl.roles.length) return tpl.roles.indexOf(role) >= 0;
     if (role === "Aesthetician") return id.indexOf("aes-") === 0;
-    if (role === "RN / NP Injector") return id.indexOf("inj-") === 0;
+    if (role === "NP Injector") return id.indexOf("inj-") === 0;
     return false;
   }
   function notesTemplatesForRole(role) {
@@ -4697,7 +5155,7 @@
   }
   function reminderActionsHtml(a) {
     if (!a || isMarketingRole()) return "";
-    // v32 (Nicole): Clinical Coordinator, Clinic Manager, Owner and the clinical roles (RN / NP Injector, Aesthetician, MA). Never Marketing.
+    // v32 (Nicole): Clinical Coordinator, Clinic Manager, Owner and the clinical roles (NP Injector, Aesthetician, MA). Never Marketing.
     if (!(isCoordinatorRole() || isOwnerRole() || state.actingRole === "Clinic Manager" || isClinicalRole() || isMaRole())) return "";
     const inactive = a.status === "Canceled" || a.status === "No-show" || a.status === "Rescheduled" || a.status === "Checked out";
     if (inactive) return "";
@@ -4835,7 +5293,7 @@
   function cardTypeStyle(a) {
     const fam = typeFamilyFor(a && a.type) || {};
     const m = statusMeta((a && a.status) || "");
-    return "--type-band:" + (fam.band || "#C3C7CB") + ";--type-band-fg:" + (fam.bandFg || "#352820") + ";" + statusStyleVars((a && a.status) || "") + ";--status-bar:" + m.color + ";--type-fill:" + (BRIZZA.CARD_CREAM || "#FFFCF6");
+    return "--type-band:" + (fam.band || "#C3C7CB") + ";--type-band-fg:" + (fam.bandFg || "#352820") + ";" + statusStyleVars((a && a.status) || "") + ";--status-bar:" + m.color + ";--type-fill:" + (fam.tint || BRIZZA.CARD_CREAM || "#FFFCF6");
   }
   function typeLegend() {
     const cur = state.scheduleTypeFilter || "";
@@ -5026,10 +5484,12 @@
     const isNew = reasons.indexOf("New Patient") >= 0;
     const isEst = reasons.indexOf("Existing Patient") >= 0 || reasons.indexOf("Established Patient") >= 0;
     let mid = a.type || "";
-    if (isConsultType(a.type)) mid = service ? ("Consult · " + service) : "Consult";
+    const cname = a.type === "Consult & Treatment" ? "Consult & Treatment" : "Consult";
+    if (isConsultType(a.type)) mid = service ? (cname + " · " + service) : (cname + " · Reason needed");
     else {
       const reason = visitReasonLabel(a);
       if (reason && reason !== a.type) mid = (a.type || "") + " · " + reason;
+      else if (!reason) mid = (a.type || "") + " · Reason needed";
     }
     const tag = isNew ? "New" : (isEst ? "Existing" : "");
     return tag ? ((mid ? mid + " · " : "") + tag) : mid;
@@ -5053,9 +5513,12 @@
   function needsConsultingFor(pid, type, reasons) {
     const p = patient(pid);
     if (p && isNewPatient(p)) return true;
-    return (type === "Consultation" || type === "Consult") && (reasons || []).indexOf("New Patient") >= 0;
+    return isConsultType(type) && (reasons || []).indexOf("New Patient") >= 0;
   }
   function selectedBookReasons() {
+    // v35: reasons are multi-select chips; #fReason is a hidden mirror of the picks (comma list) for older checks.
+    const picks = $$('#modal input[name="fReasonPick"]:checked').map(function (el) { return el.value; });
+    if (picks.length || $('#modal input[name="fReasonPick"]')) return picks;
     const el = $("#fReason");
     return (el && el.value) ? [el.value] : [];
   }
@@ -5072,12 +5535,14 @@
       });
       sel = consultingFor || catalogHit || "";
     }
-    if (!reasons.length) return '<p class="row-sub">No reasons are attached to this type.</p><select id="fReason" required><option value="">Select a reason</option></select>';
-    return '<select id="fReason" required><option value="">Select a reason</option>' +
+    if (!reasons.length) return '<p class="row-sub">No reasons are attached to this type.</p><input type="hidden" id="fReason" value="">';
+    const picked = (isConsultType(type) ? String(sel || "").split(/\s*,\s*/) : (selected || [])).filter(Boolean);
+    return '<div class="reason-chips" role="group" aria-label="Reason (pick one or more)">' +
       reasons.map(function (r) {
-        const extra = r.minutes != null ? " · " + r.minutes + " min" : "";
-        return '<option value="' + esc(r.name) + '"' + (sel === r.name ? " selected" : "") + ">" + esc(r.name) + extra + "</option>";
-      }).join("") + "</select>";
+        const extra = r.minutes != null ? ' <small>' + r.minutes + " min</small>" : "";
+        const on = picked.indexOf(r.name) >= 0;
+        return '<label class="reason-chip' + (on ? " is-on" : "") + '"><input type="checkbox" name="fReasonPick" value="' + esc(r.name) + '"' + (on ? " checked" : "") + "> " + esc(r.name) + extra + "</label>";
+      }).join("") + '</div><input type="hidden" id="fReason" required value="' + esc(picked.join(", ")) + '"><div class="row-sub">Pick one or more. Required.</div>';
   }
   function actingSelectHtml() {
     return '<label class="sr-only" for="actingRole">Acting as</label><select id="actingRole" aria-label="Acting as">' +
@@ -5142,6 +5607,7 @@
   function missingNoteFields(template, values) {
     const missing = [];
     (template.sections || []).forEach((sec) => {
+      if (!sectionVisible(sec, values)) return;
       (sec.fields || []).forEach((f) => {
         if (!f.required) return;
         if (f.type === "section" || f.type === "static" || f.type === "prose" || f.type === "units-sum") return;
@@ -5342,9 +5808,10 @@
       return;
     }
     if (draftBtn) { draftBtn.disabled = false; draftBtn.title = ""; }
-    const tpl = getNoteTemplate(draft.templateId) || (BRIZZA.NOTE_TEMPLATES || []).find((t) => t.id === draft.templateId);
+    const tpl = noteTemplateForDraft(draft);
     if (!tpl) return;
     draft.values = collectNoteValues();
+    syncSectionVisibility(tpl, draft.values);
     (tpl.sections || []).forEach(function (sec) {
       (sec.fields || []).forEach(function (f) {
         const wrap = document.querySelector('#modal [data-field-id="' + f.id + '"]');
@@ -5408,7 +5875,12 @@
           hxConfirmLock: existing.hxConfirmLock || null,
           date: existing.date || (ap && ap.date) || todayET(),
           time: existing.time || (ap && ap.time) || (BRIZZA.DEMO_CLOCK && BRIZZA.DEMO_CLOCK.time) || "",
-          charges: (existing.charges || []).map(function (c) { return Object.assign({}, c); })
+          charges: (existing.charges || []).map(function (c) { return Object.assign({}, c); }),
+          withProcedure: !!existing.withProcedure,
+          mapProducts: (existing.mapProducts || []).slice(),
+          mapUnits: JSON.parse(JSON.stringify(existing.mapUnits || {})),
+          mapView: existing.mapView || "face",
+          info: { title: existing.title || "", primaryProvider: existing.primaryProvider || "", secondaryProvider: existing.secondaryProvider || "", assistant: existing.assistant || "", nextAppointmentDate: existing.nextAppointmentDate || "" }
         }
       : { pid: pid, apptId: apptId || null, visitId: visitId || null, templateId: "", values: {}, preview: "", previewEdited: false, facePoints: [], otherAreaLabel: "", otherUnits: "", hxReviewed: false, hxConfirmLock: null, date: (ap && ap.date) || todayET(), time: (ap && ap.time) || (BRIZZA.DEMO_CLOCK && BRIZZA.DEMO_CLOCK.time) || "", charges: [] };
     paintNoteComposer();
@@ -5417,9 +5889,10 @@
     const draft = state.noteDraft;
     const p = patient(draft.pid);
     const tpls = notesTemplatesForRole();
-    const tpl = tpls.find((t) => t.id === draft.templateId || t.familyId === draft.templateId) || getNoteTemplate(draft.templateId);
+    const tpl = noteTemplateForDraft(draft);
     if (tpl) applyPullIns(draft, tpl);
-    const picker = '<div class="note-meta"><div class="field"><label for="noteTpl">Type</label><select id="noteTpl"><option value="">Select a template</option>' +
+    // v35: Type and Time only when starting a note; editing keeps them as they were.
+    const picker = draft.noteId ? lastNoteLineHtml(draft.pid, draft.noteId) : '<div class="note-meta"><div class="field"><label for="noteTpl">Type</label><select id="noteTpl"><option value="">Select a template</option>' +
       tpls.map((t) => "<option value=\"" + esc(t.id) + "\"" + (draft.templateId === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>").join("") + "</select></div>" +
       '<div class="field"><label for="noteTime">Time</label><input id="noteTime" type="time" value="' + esc(draft.time || "") + '">' +
       (draft.time ? '<p class="row-sub note-time-label" id="noteTimeLabel">' + esc(fmtTime(draft.time)) + "</p>" : '<p class="row-sub note-time-label" id="noteTimeLabel"></p>') +
@@ -5428,7 +5901,7 @@
     let sections = "";
     if (tpl) {
       const flag = tpl.draft ? openQ("Draft templates – Open question. This " + tpl.name + " template is not taken from the SOPs or V1 documents.") : '<div class="notice">' + esc(tpl.source) + "</div>";
-      const face = templateHasType(tpl, "facemap") ? "" : ((typeof faceMapHtml === "function") ? faceMapHtml(tpl, draft) : "");
+      const face = "";
       const builder = "";
       const fields = (typeof templateFieldsHtml === "function") ? templateFieldsHtml(tpl, draft) : (builder || (tpl.sections || []).map(function (sec) { return "<h3 class=\"section-title\">" + esc(sec.title) + "</h3><div class=\"formgrid\">" + (sec.fields || []).map(function (f) { return noteFieldControl(f, (draft.values || {})[f.id], draft); }).join("") + "</div>"; }).join(""));
       const previewVal = draft.previewEdited ? (draft.preview || "") : (compileNoteSentences(tpl, draft.values || {}, draft) || compileFieldText(tpl, draft.values || {}));
@@ -5437,14 +5910,16 @@
         '<label class="sr-only" for="notePreview">Generated note text</label>' +
         '<textarea id="notePreview">' + esc(previewVal) + "</textarea></div>";
       const proc = (isConsultNote({ templateId: tpl.id, type: tpl.name }) && isClinicalRole())
-        ? '<div style="margin-top:14px"><button class="btn small" type="button" data-proc-from-draft="1">Create procedure note</button></div>'
+        ? '<div class="note-proc-bar"><button class="btn small' + (draft.withProcedure ? "" : " primary") + '" type="button" data-proc-in-note="1">' + (draft.withProcedure ? "Remove procedure from this note" : "＋ Add procedure to this note") + '</button><span class="row-sub">' + (draft.withProcedure ? "Procedure tab added; the note is named " + esc(tpl.composedName) + "." : "Adds a Procedure tab and Body Map to this same note.") + "</span></div>"
         : "";
-      const faceBlock = face ? '<div class="field facemap-row" id="noteFaceRow">' + face + "</div>" : "";
-      sections = noteOutlineHtml(tpl) + noteHistoryConfirmHtml(p, draft) + flag + fields + faceBlock + preview + proc;
+      const chargesTab = '<section class="note-sec" id="noteChargesTab"><h3 class="section-title">Charges</h3>' + (templateHasType(tpl, "facemap") ? mapChargesHtml(draft) : "") + emnChargesEditorHtml(draft.charges || [], { resetNote: true }) + "</section>";
+      void face;
+      sections = proc + noteOutlineHtml(tpl) + noteHistoryConfirmHtml(p, draft) + flag + fields + chargesTab + noteInfoTabHtml(draft, tpl) + preview;
     }
-    const title = (draft.noteId ? "Edit note · " : "Create note · ") + (p ? p.name : draft.pid);
-    const alerts = p ? (alertsBanner(p, { readonly: true }) + '<p class="row-sub">Alerts are shown here for reference. Edit them on the patient chart.</p>') : "";
-    const charges = emnChargesEditorHtml(draft.charges || [], { resetNote: true });
+    // v35: the title is the note's own name plus the date of service.
+    const title = tpl ? ((tpl.composedName || tpl.name) + " · " + fmtDate(draft.date) + " · " + (p ? p.name : draft.pid)) : ("New note · " + (p ? p.name : draft.pid));
+    const alerts = p ? alertsBanner(p, { readonly: true }) : "";
+    const charges = tpl ? "" : emnChargesEditorHtml(draft.charges || [], { resetNote: true });
     showModal(title, alerts + picker + sections + charges + '<div id="noteMissing"></div>', function () { signNote(); }, "Sign");
     if (state.noteDock) {
       $("#modal").classList.add("note-dock");
@@ -5528,9 +6003,10 @@
     opts = opts || {};
     const draft = state.noteDraft;
     if (!draft || !canStartNote()) return null;
-    const tpl = getNoteTemplate(draft.templateId) || (BRIZZA.NOTE_TEMPLATES || []).find((t) => t.id === draft.templateId);
+    const tpl = noteTemplateForDraft(draft);
     if (!tpl) { toast("Select a template"); return null; }
     draft.values = collectNoteValues();
+    readNoteInfo(draft);
     if (opts.requireComplete) {
       const missing = missingAnyNoteFields(tpl, draft.values);
       if (missing.length) { updateNoteSignState(); toast("Required fields are missing"); return null; }
@@ -5551,9 +6027,23 @@
     }
     rec.date = rec.date || draft.date || todayET();
     rec.time = ($("#noteTime") && $("#noteTime").value) || draft.time || rec.time || "";
-    rec.type = tpl.name;
+    rec.type = tpl.composedName || tpl.name;
     rec.templateId = tpl.id;
-    rec.procedurePerformed = draft.values.procedurePerformed || rec.procedurePerformed || "";
+    rec.withProcedure = !!draft.withProcedure;
+    rec.mapProducts = (draft.mapProducts || []).slice();
+    rec.mapUnits = JSON.parse(JSON.stringify(draft.mapUnits || {}));
+    rec.mapView = draft.mapView || "face";
+    rec.procedurePerformed = draft.withProcedure ? "Yes" : (draft.values.procedurePerformed || rec.procedurePerformed || "");
+    if (draft.info) {
+      if (draft.info.title) rec.title = draft.info.title;
+      if (draft.info.dos) { rec.dos = draft.info.dos; rec.date = draft.info.dos; }
+      if (canEditNoteMeta()) {
+        if (draft.info.primaryProvider != null) rec.primaryProvider = draft.info.primaryProvider;
+        if (draft.info.secondaryProvider != null) rec.secondaryProvider = draft.info.secondaryProvider;
+        if (draft.info.assistant != null) rec.assistant = draft.info.assistant;
+      }
+      rec.nextAppointmentDate = draft.info.nextAppointmentDate || rec.nextAppointmentDate || "";
+    }
     rec.provider = rec.provider || actingName();
     rec.role = rec.role || state.actingRole;
     rec.fields = Object.assign({}, draft.values);
@@ -5637,7 +6127,7 @@
   function signNote() {
     const existing = state.noteDraft && state.noteDraft.noteId && patient(state.noteDraft.pid) && (patient(state.noteDraft.pid).notes || []).find(function (n) { return n.id === state.noteDraft.noteId; });
     if (!canFinalizeNote(existing || { provider: actingName() })) {
-      toast("Only the author or MD / Clinic Owner can finalize this note");
+      toast("Only the author or MD / Admin can finalize this note");
       return;
     }
     const rec = upsertNoteFromDraft({ sign: true, requireComplete: true });
@@ -5707,10 +6197,18 @@
   function renderRooming() {
     const date = state.roomingDate || defaultClinicDate();
     state.roomingDate = date;
+    renderChrome('<a href="' + hashFor({ page: "emr", myDayTab: "patients", myDayDate: date }) + '">My Day</a> / Patient Flow', "", roomingBoardHtml(date, false));
+    startRoomingTick();
+    bindRoomingDrag();
+    bindStatusStops();
+  }
+  function roomingBoardHtml(date, embed) {
+    // v35 Patient Flow v2: suites first and larger; Checked in + Ready for clinical and Ready for checkout + Checked out share a lane
+    // (each status still labeled inside the lane); My Day–style cards with the step strip and an Advance arrow.
     (store.appointments || []).filter((a) => a.date === date && isBoardStatus(a.status)).forEach(ensureRooming);
     const records = (store.appointments || []).filter((a) => a.date === date && isBoardStatus(a.status) && a.status !== "Rescheduled")
       .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
-    const head = pageHead("Patient flow", "Patient flow", esc(locationName(state.locationId)) + " · " + esc(fmtLong(date)), "");
+    const head = pageHead("Patient Flow", "Patient Flow", esc(locationName(state.locationId)) + " · " + esc(fmtLong(date)), "");
     const toolbar = `<div class="room-toolbar datebar">
       <a class="btn small" href="${hashFor({ page: "rooming", date: addDays(date, -1) })}" aria-label="Previous day">‹</a>
       <strong>${esc(fmtLong(date))}</strong>
@@ -5728,7 +6226,7 @@
         return "<option value=\"" + esc(s.id) + "\"" + (a.suiteId === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>";
       }));
       const suiteSel = place === "suite" ? "" : ('<label class="sr-only" for="suite-set-' + uid + '">Move to suite</label><select id="suite-set-' + uid + '" class="suite-dd" data-suite-role="' + esc(a.id) + '">' + suiteOpts.join("") + "</select>");
-      const adv = nxt && place !== "suite" ? '<button class="btn tiny" type="button" data-room-advance="' + esc(a.id) + '">Advance</button>' : "";
+      const adv = nxt ? advanceArrowHtml(a) : "";
       const chartBtn = p ? '<a class="btn tiny" href="' + hashFor({ page: "patients", selected: p.id, tab: "demographics" }) + '">Open chart</a>' : "";
       const noteBtn = (canStartNote() && p) ? '<button class="btn tiny" type="button" data-open="note-composer" data-pid="' + esc(p.id) + '" data-appt="' + esc(a.id) + '"' + (a.visitId ? ' data-visit="' + esc(a.visitId) + '"' : "") + ">＋ New note</button>" : "";
       const visitNotes = p ? visitNotesOf(a) : [];
@@ -5764,17 +6262,29 @@
         "</div>" +
         '<div class="row-sub">' + typeLine + "</div>" +
         '<div class="row-sub">' + esc(providerShortName(a.provider)) + (inSuite && place !== "suite" ? " · " + esc(inSuite) : "") + "</div>" +
+        (place === "suite" ? "" : statusProgressHtml(a)) +
         notesBlock +
-        (place === "suite" ? ((menuItems || adv) ? '<div class="flow-actions">' + adv + menuItems + "</div>" : "") : ('<div class="flow-toolbar">' + sel + adv + more + suiteSel + "</div>"));
-      return jewelWrap(a, inner, "room-card flow-card", 'data-rooming="' + esc(a.id) + '" tabindex="0"');
+        (place === "suite" ? ((menuItems || adv) ? '<div class="flow-actions">' + statusPill(a.status, "tint") + adv + menuItems + "</div>" : "") : ('<div class="flow-toolbar">' + sel + adv + more + suiteSel + "</div>"));
+      return jewelWrap(a, inner, "room-card flow-card flow-v2-card", 'data-rooming="' + esc(a.id) + '" tabindex="0"', { noBand: false });
     };
     const buckets = BRIZZA.ROOMING_FLOW_BUCKETS || (BRIZZA.ROOMING_BOARD_STATUSES || []).map(function (s) { return { label: s, statuses: [s] }; });
     const cols = buckets.map(function (bk) {
       const here = records.filter((a) => (bk.statuses || []).indexOf(a.status) >= 0);
       const empty = !here.length;
-      const cards = here.map((a) => cardHtml(a, "flow")).join("") || '<div class="empty">No patients in this step</div>';
-      return '<div class="room-col' + (empty ? " is-empty" : "") + '" data-drop-status="' + esc((bk.statuses || []).join("|")) + '"><h2>' + esc(bk.label) + " · " + here.length + '</h2><div class="room-col-body">' + cards + "</div></div>";
+      const multi = (bk.statuses || []).length > 1;
+      const cards = multi
+        ? (bk.statuses || []).map(function (s) {
+            const sub = here.filter(function (a) { return a.status === s; });
+            return '<div class="lane-sub" data-drop-status="' + esc(s) + '"><div class="lane-sub-head" style="' + statusStyleVars(s) + '"><i></i>' + esc(s) + " · " + sub.length + "</div>" +
+              (sub.map((a) => cardHtml(a, "flow")).join("") || '<div class="lane-empty">None</div>') + "</div>";
+          }).join("")
+        : (here.map((a) => cardHtml(a, "flow")).join("") || '<div class="lane-empty">No patients in this step</div>');
+      return '<div class="room-col flow-lane' + (empty ? " is-empty" : "") + '" data-drop-status="' + esc((bk.statuses || []).join("|")) + '"><h2>' + esc(bk.label) + ' <span class="lane-count">' + here.length + '</span></h2><div class="room-col-body">' + cards + "</div></div>";
     }).join("");
+    const waitingN = records.filter(function (a) { return a.status === "Checked in" || a.status === "Ready for clinical" || a.status === "Ready for provider"; }).length;
+    const inSuiteN = records.filter(function (a) { return a.suiteId && a.status !== "Checked out"; }).length;
+    const doneN = records.filter(function (a) { return a.status === "Checked out"; }).length;
+    const strip = '<div class="flow-summary"><span><strong>' + records.length + "</strong> on the board</span><span><strong>" + waitingN + "</strong> waiting</span><span><strong>" + inSuiteN + "</strong> in a suite</span><span><strong>" + doneN + "</strong> checked out</span></div>";
     const suites = (BRIZZA.SUITES || []).map((s) => {
       const occ = occupantInSuite(s.id, date, null);
       const occupied = !!occ;
@@ -5786,15 +6296,11 @@
         '<div class="suite-card-head"><h2 class="suite-name">' + esc(s.name) + '</h2><span class="suite-occ' + (occupied ? " is-busy" : "") + '">' + occLabel + "</span></div>" +
         '<p class="suite-svc">' + esc(s.service) + "</p>" + inner + "</div>";
     }).join("");
-    const body = '<div class="rooming-fit">' + head + toolbar +
-      '<div class="room-flow-wrap"><h2 class="section-title">Patient flow</h2><div class="room-board">' + cols + "</div></div>" +
+    return '<div class="rooming-fit flow-v2' + (embed ? " is-embedded" : "") + '">' + (embed ? "" : head + toolbar) + strip +
       '<div class="room-suites-wrap"><h2 class="section-title">Suites</h2>' +
       '<div class="room-suites">' + suites + "</div>" +
-      '<div class="suite-unassign" data-drop-suite="" data-unassign="1">Drop here to remove from a suite</div></div></div>';
-    renderChrome('<a href="' + hashFor({ page: "rooming", date: date }) + '">Patient flow</a>', "", body);
-    startRoomingTick();
-    bindRoomingDrag();
-    bindStatusStops();
+      '<div class="suite-unassign" data-drop-suite="" data-unassign="1">Drop here to remove from a suite</div></div>' +
+      '<div class="room-flow-wrap"><h2 class="section-title">Patient Flow</h2><div class="room-board">' + cols + "</div></div></div>";
   }
 
   function openAddBlock(existingId) {
@@ -6003,12 +6509,14 @@
   }
 
   function weekJumperHtml(date) {
-    const jumps = [2, 4, 6, 12];
-    const links = jumps.map(function (w) {
+    // v35: the +2w / +4w / +6w / +12w buttons became one "Jump to" menu plus a date picker.
+    const jumps = [1, 2, 4, 6, 8, 12];
+    const opts = jumps.map(function (w) {
       const d = addDays(date, w * 7);
-      return '<a class="btn small" href="' + hashFor({ page: "schedule", date: d, view: "calendar", calMode: "week" }) + '">+' + w + "w</a>";
+      return '<option value="' + esc(d) + '">In ' + w + " week" + (w > 1 ? "s" : "") + " · " + esc(fmtDate(weekMonday(d))) + "</option>";
     }).join("");
-    return '<span class="week-jump" role="group" aria-label="Jump ahead by weeks">' + links + "</span>";
+    return '<span class="week-jump"><label class="sr-only" for="schedJump">Jump ahead</label><select id="schedJump" data-sched-jump><option value="">Jump to…</option>' + opts + '</select>' +
+      '<label class="sr-only" for="schedJumpDate">Go to date</label><input type="date" id="schedJumpDate" data-sched-jump value="' + esc(date) + '" title="Go to a date"></span>';
   }
   function renderCalendar() {
     if (!state.providerChips) state.providerChips = loadProviderChips();
@@ -6027,7 +6535,7 @@
       <strong>${esc(title)}</strong>
       <a class="btn small" id="sched-next" href="${hashFor({ page: "schedule", date: shiftNext, view: "calendar", calMode: state.calMode })}" aria-label="Next">›</a>
       <a class="btn small" id="sched-today" href="${hashFor({ page: "schedule", date: todayET(), view: "calendar", calMode: state.calMode })}">Today</a>
-      ${state.calMode === "week" ? weekJumperHtml(state.date) : ""}
+      ${weekJumperHtml(state.date)}
     </div>`;
     const tools = '<div class="cal-tools">' + locationToggleHtml() + providerChipsHtml() + hideCanceledToggleHtml() +
       '<label class="sr-only" for="sched-search">Search patients and appointments</label>' +
@@ -6668,10 +7176,10 @@
 
 
   function accessLevelForRole(role) {
-    if (role === "MD / Clinic Owner") return "Full access";
+    if (role === "MD / Admin") return "Full access";
     if (role === "Clinic Manager") return "Manager";
     if (role === "Clinical Coordinator") return "Clinical Coordinator";
-    if (role === "RN / NP Injector") return "Clinical · Injectables";
+    if (role === "NP Injector") return "Clinical · Injectables";
     if (role === "Aesthetician") return "Clinical · Aesthetics";
     if (role === "Marketing Specialist") return "Marketing";
     if (role === "Medical Assistant") return "Clinical support";
@@ -6864,7 +7372,7 @@
     renderAdminChrome(head, body);
   }
 
-  function noteTemplateKey() { return "brizza-emr-note-templates"; }
+  function noteTemplateKey() { return "brizza-emr-note-templates-v35"; }
   function noteFieldTypes() {
     return [
       { id: "text", label: "Short answer", simple: true },
@@ -6936,11 +7444,12 @@
   }
   function defaultRolesForTemplate(id) {
     if (String(id).indexOf("aes-") === 0) return ["Aesthetician"];
-    if (String(id).indexOf("inj-") === 0) return ["RN / NP Injector"];
-    return ["RN / NP Injector", "Aesthetician"];
+    if (String(id).indexOf("inj-") === 0) return ["NP Injector"];
+    return ["NP Injector", "Aesthetician"];
   }
   function normalizeNoteField(f) {
     f = f || {};
+    if (f.type === "consent-attach") return Object.assign({ options: [], width: "full", showIf: null, sentence: "" }, f);
     return {
       id: f.id || ("f-" + Math.random().toString(36).slice(2, 8)),
       type: f.type || "text",
@@ -6966,8 +7475,8 @@
       const copy = cloneTemplate(tpl);
       copy.familyId = tpl.id;
       copy.version = 1;
-      copy.hiddenFromNew = false;
-      copy.roles = defaultRolesForTemplate(tpl.id);
+      copy.hiddenFromNew = !!tpl.legacy;
+      copy.roles = (tpl.roles && tpl.roles.slice()) || defaultRolesForTemplate(tpl.id);
       const qs = BRIZZA.NOTE_BUILDER && BRIZZA.NOTE_BUILDER[tpl.id];
       if (qs && qs.length) {
         copy.sections = [{ id: "visit", title: "Visit", fields: qs.map(normalizeNoteField) }];
@@ -6976,6 +7485,12 @@
           sec.fields = (sec.fields || []).map(normalizeNoteField);
         });
       }
+      (copy.sections || []).forEach(function (sec) {
+        (sec.fields || []).forEach(function (f) {
+          if (f.id === "consentConfirmed") { f.type = "consent-attach"; f.label = "Consent"; f.options = []; }
+          if (f.id === "aftercareGiven") { f.type = "checkbox"; f.options = []; }
+        });
+      });
       if (tpl.id === "inj-procedure") {
         const hasMap = (copy.sections || []).some(function (s) {
           return (s.fields || []).some(function (f) { return f.type === "facemap"; });
@@ -6984,11 +7499,9 @@
           copy.sections = copy.sections || [];
           copy.sections.push({
             id: "map",
-            title: "Face map",
+            title: "Body Map",
             fields: [
-              normalizeNoteField({ id: "faceMap", type: "facemap", label: "Face map", width: "full" }),
-              normalizeNoteField({ id: "otherArea", type: "other", label: "Other", width: "1/2" }),
-              normalizeNoteField({ id: "unitsSum", type: "units-sum", label: "Units sum", width: "1/2" })
+              normalizeNoteField({ id: "faceMap", type: "facemap", label: "Body Map", width: "full" })
             ]
           });
         }
@@ -7054,6 +7567,7 @@
     const rule = f && f.showIf;
     if (!rule) return true;
     const cur = values && values[rule.field];
+    if (rule.has) return !!hasRule(rule, values);
     if (rule.filled) return !!(cur && String(cur).trim());
     if (rule.in) return (rule.in || []).indexOf(cur) >= 0;
     if (rule.equals != null) return cur === rule.equals;
@@ -7110,7 +7624,7 @@
         }
         return html;
       }).join("");
-      return '<section class="note-sec" id="sec-' + esc(sec.id || ("s" + si)) + '" data-sec="' + esc(sec.id || ("s" + si)) + '">' +
+      return '<section class="note-sec" id="sec-' + esc(sec.id || ("s" + si)) + '" data-sec="' + esc(sec.id || ("s" + si)) + '"' + (sectionVisible(sec, values) || opts.preview ? "" : " data-sec-hidden=\"1\"") + ">" +
         (sec.title ? '<h3 class="section-title">' + esc(sec.title) + "</h3>" : "") +
         '<div class="note-fields">' + fields + "</div></section>";
     }).join("");
@@ -7193,9 +7707,11 @@
         '<button type="button" class="btn small" data-tbl-add-row="' + esc(f.id) + '">Add row</button></div></div>';
     }
     if (f.type === "facemap") {
-      const map = (typeof faceMapHtml === "function") ? faceMapHtml({ id: "inj-procedure" }, draft) : "";
-      return wrapOpen + label + map + "</div>";
+      const map = faceMapHtml(noteTemplateForDraft(draft) || { id: "inj-procedure" }, draft);
+      return '<div class="field w-full facemap-row" data-field-id="' + esc(f.id) + '">' + map + "</div>";
     }
+    if (f.type === "consent-attach") return consentAttachHtml(f, value, draft);
+    if (f.type === "other" || f.type === "units-sum") return "";
     if (f.type === "other") {
       return wrapOpen + label +
         '<input id="faceOtherLabel" data-face-other-label type="text" value="' + esc(draft.otherLabel || value || "") + '" placeholder="Other area"></div>';
@@ -7217,7 +7733,7 @@
     const src = getNoteTemplate(id) || list[0];
     state.tplDraft = src ? cloneTemplate(src) : {
       id: "custom-new", familyId: "custom-new", name: "New template", version: 1, hiddenFromNew: false,
-      roles: ["RN / NP Injector"], sections: [{ id: "visit", title: "Visit", fields: [normalizeNoteField({ id: "notes", type: "textarea", label: "Notes" })] }]
+      roles: ["NP Injector"], sections: [{ id: "visit", title: "Visit", fields: [normalizeNoteField({ id: "notes", type: "textarea", label: "Notes" })] }]
     };
     state.tplEditId = state.tplDraft.id;
     return ensureHxSection(state.tplDraft);
@@ -7289,7 +7805,7 @@
     const advanced = !!state.tplAdvanced;
     const types = advanced ? noteFieldTypes() : simpleNoteFieldTypes();
     const sel = state.tplFieldSel || "";
-    const roleOpts = ["MD / Clinic Owner", "RN / NP Injector", "Aesthetician"];
+    const roleOpts = ["MD / Admin", "NP Injector", "Aesthetician"];
     const roles = roleOpts.map(function (r) {
       const on = (draft.roles || []).indexOf(r) >= 0;
       return '<label class="choice"><input type="checkbox" data-tpl-role="' + esc(r) + '"' + (on ? " checked" : "") + ">" + esc(r) + "</label>";
@@ -7504,7 +8020,7 @@
       const id = "custom-" + Math.random().toString(36).slice(2, 8);
       state.tplDraft = ensureHxSection({
         id: id, familyId: id, name: "New template", version: 0, hiddenFromNew: false,
-        roles: ["RN / NP Injector"],
+        roles: ["NP Injector"],
         sections: [{ id: "visit", title: "Visit", fields: [normalizeNoteField({ id: "notes", type: "textarea", label: "Notes", width: "full" })] }]
       });
       state.tplEditId = id;
@@ -7857,6 +8373,24 @@
     // v34: the docked note pane starts just under the My Day date strip (min 140px from the top of the window).
     const back = $("#modal");
     if (!back || !back.classList.contains("note-dock")) return;
+    // v35: in Workspace the note opens in the visit-card column, right under the collapsed appointment-type bar.
+    const detail = document.querySelector(".md-detail");
+    if (detail) {
+      const band = detail.querySelector(".jewel-card") || detail;
+      let r0 = band.getBoundingClientRect();
+      const mainEl = document.querySelector(".main");
+      if (mainEl && (r0.top < 70 || r0.top > window.innerHeight * 0.4)) { mainEl.scrollTop += r0.top - 80; r0 = band.getBoundingClientRect(); }
+      const col = detail.getBoundingClientRect();
+      const top = Math.max(110, Math.round(r0.bottom + 6));
+      back.style.left = Math.round(col.left) + "px";
+      back.style.width = Math.round(col.width) + "px";
+      back.style.right = "auto";
+      back.style.top = top + "px";
+      back.style.bottom = "auto";
+      back.style.height = Math.max(300, window.innerHeight - top - 8) + "px";
+      document.body.style.setProperty("--note-dock-h", "0px");
+      return;
+    }
     const head = document.querySelector(".main .content .card .cardhead");
     const top = Math.max(140, Math.round(head ? head.getBoundingClientRect().bottom + 4 : window.innerHeight * 0.5));
     const h = Math.max(260, window.innerHeight - top);
@@ -7866,8 +8400,8 @@
   function undockModal() {
     const back = $("#modal");
     const was = !!(back && back.classList.contains("note-dock"));
-    if (back) { back.classList.remove("note-dock"); back.style.height = ""; }
-    document.body.classList.remove("has-note-dock");
+    if (back) { back.classList.remove("note-dock"); ["height", "left", "width", "right", "top", "bottom"].forEach(function (k) { back.style[k] = ""; }); }
+    document.body.classList.remove("has-note-dock", "note-dock-peek");
     return was;
   }
   function showModal(title, body, onSave, saveLabel) {
@@ -8241,7 +8775,7 @@
     const byRole = function (role) {
       return (BRIZZA.STAFF || []).filter(function (s) { return s.isProvider && s.role === role; }).map(function (s) { return s.name; });
     };
-    if (/filler|inject|botox|toxin|juvederm|volbella|dissolve|lip|neuro|jeuveau/.test(blob)) return byRole("RN / NP Injector");
+    if (/filler|inject|botox|toxin|juvederm|volbella|dissolve|lip|neuro|jeuveau/.test(blob)) return byRole("NP Injector");
     if (/facial|skin|wax|peel|microneedl|hydra|laser|brow|aesth/.test(blob)) return byRole("Aesthetician");
     return names.slice();
   }
@@ -8429,7 +8963,7 @@
     if (!el || !$("#fPatient") || !$("#fType")) return;
     const p = patient($("#fPatient").value);
     const type = $("#fType").value;
-    if (p && isNewPatient(p) && type !== "Consultation" && type !== "Consult") {
+    if (p && isNewPatient(p) && !isConsultType(type)) {
       el.innerHTML = '<div class="notice">Consultation-first check: this patient has no completed appointment or treatment. New patients follow a consultation-first process. You can still save this booking.</div>';
     } else el.innerHTML = "";
   }
@@ -8471,7 +9005,7 @@
     const locationId = $("#fLocation") ? $("#fLocation").value : "";
     let consultingFor = $("#fConsultingFor") ? $("#fConsultingFor").value : "";
     if (isConsultType(type)) {
-      consultingFor = consultingFor || (reasons[0] || "");
+      consultingFor = consultingFor || reasons.join(", ");
       reasons = [(p && isNewPatient(p)) ? "New Patient" : "Existing Patient"];
     }
     const missing = [];
@@ -8511,7 +9045,7 @@
     }
     const id = nextId("A-", store.appointments);
     const history = ["Scheduled"];
-    const cf = p && isNewPatient(p) && type !== "Consultation" && type !== "Consult";
+    const cf = p && isNewPatient(p) && !isConsultType(type);
     if (cf) history.push("Consultation-first check noted · " + nowET());
     if (!reasons.length) history.push("Reason required before Confirmed · " + nowET());
     const mins = bookSelectedMinutes() || durationMinutes(type, reasons);
@@ -8771,7 +9305,7 @@
     if ($("#apptNotes")) a.prepNotes = $("#apptNotes").value;
     if (reasons.length) {
       if (isConsultType($("#apptType") ? $("#apptType").value : a.type) && (BRIZZA.consultingFor || []).indexOf(reasons[0]) >= 0) {
-        a.consultingFor = reasons[0];
+        a.consultingFor = reasons.join(", ");
       } else {
         a.reasons = reasons;
       }
@@ -9213,7 +9747,7 @@
     const body = posTabs("invoice") +
       concept("Nicole-given prices are used when a quantity is entered. Other items stay TBD. Invoice and payment statuses stay independent of appointment status.") +
       start +
-      '<div class="pos-page pos-layout">' + main + posTodayListHtml() + "</div>";
+      '<div class="pos-page pos-layout pos-layout-solo">' + main + "</div>";
     renderChrome('<a href="' + hashFor({ page: "pos" }) + '">Point of Sale</a>' + (inv ? " / " + esc(inv.id) : ""), head, body);
     if (inv) bindPosSearch(inv);
     bindPosPatientSearch();
@@ -9737,6 +10271,7 @@
           depositAmount: (function () { const raw = $("#quoteDepositAmtNew") && $("#quoteDepositAmtNew").value; return raw && isFinite(Number(raw)) ? Number(raw) : null; })(),
           followUpDue: ($("#quoteFollow") && $("#quoteFollow").value) || null
         };
+        extras.blank = true; // v35: a new price quote starts with no items
         const q = saveQuoteFromTemplate(pid, apptId, tid, extras);
         if (q) { closeModal(); go({ page: "quotes", quoteId: q.id }); }
       }, "Save quote");
@@ -9800,7 +10335,7 @@
       depositRequired: extras.depositRequired != null ? !!extras.depositRequired : !!tpl.depositRequired,
       depositAmount: extras.depositAmount != null ? extras.depositAmount : (tpl.depositAmount || null),
       followUpDue: extras.followUpDue || null,
-      lines: (tpl.lines || []).map(quoteLineFromTpl),
+      lines: extras.blank ? [] : (tpl.lines || []).map(quoteLineFromTpl),
       created: created,
       createdBy: actingName(),
       createdByRole: state.actingRole,
@@ -9818,6 +10353,30 @@
   }
 
   function quoteById(id) { return (store.quotes || []).find((q) => q.id === id); }
+  function bookFromQuote(id) {
+    // v35: opens New appointment pre-filled from the quote (patient, type, reasons from the quoted items, provider).
+    const q = quoteById(id); if (!q) return;
+    const p = patient(q.patientId);
+    if (!p) { toast("This quote has no patient"); return; }
+    const names = (q.lines || []).filter(function (l) { return l.kind !== "discount"; })
+      .sort(function (x, y) { return (Number(y.qty) > 0 ? 1 : 0) - (Number(x.qty) > 0 ? 1 : 0); })
+      .map(function (l) { return String(l.name || "").toLowerCase(); });
+    let type = "", reasons = [];
+    (BRIZZA.appointmentTypes || []).some(function (t) {
+      if (/^(consultation|follow-up|consult-treatment)$/.test(t.id)) return false;
+      const rs = (t.reasonIds || []).map(function (rid) { return (BRIZZA.appointmentReasons || []).find(function (r) { return r.id === rid; }); }).filter(Boolean);
+      const hit = rs.filter(function (r) { return names.some(function (n) { return n.indexOf(r.name.toLowerCase()) === 0; }); });
+      if (hit.length) { type = t.name; reasons = hit.map(function (r) { return r.name; }); return true; }
+      if (names.some(function (n) { return n.indexOf(t.name.toLowerCase()) === 0; })) { type = t.name; return true; }
+      return false;
+    });
+    if (!type) type = q.templateId === "aesthetician-quote" ? "Facial" : "Consult & Treatment";
+    const src = q.appointmentId ? appt(q.appointmentId) : null;
+    const prov = (src && src.provider) || ((BRIZZA.PROVIDERS || []).indexOf(q.createdBy) >= 0 ? q.createdBy : "");
+    state.bookFromQuoteId = q.id;
+    openBook(p.id, { type: type, reasons: reasons, provider: prov || undefined, date: (state.date && state.date >= todayET()) ? state.date : todayET(), lockPatient: true });
+    toast("Booking from " + q.id + (reasons.length ? " · " + reasons.join(", ") : ""));
+  }
   function bringQuote(id) {
     const q = quoteById(id); if (!q) return;
     q.broughtToRoom = true; q.broughtAt = nowET();
@@ -10030,12 +10589,13 @@
     const proc = (isConsultNote(n) && isClinicalRole())
       ? '<div style="margin-top:16px"><button class="btn primary" type="button" data-proc-from-consult="' + esc(n.id) + '" data-pid="' + esc(pid) + '">Create procedure note</button></div>'
       : "";
-    const edit = (isNoteEditable(n) && isClinicalRole())
-      ? '<div style="margin-top:8px"><button class="btn small" type="button" data-edit-note="' + esc(n.id) + '" data-pid="' + esc(pid) + '">Edit</button></div>'
+    const edit = "";
+    const editTop = (isNoteEditable(n) && !isNoteSigned(n) && canEditNote(n))
+      ? '<div class="note-view-top"><button class="btn small primary" type="button" data-edit-note="' + esc(n.id) + '" data-pid="' + esc(pid) + '">✎ Edit note</button></div>'
       : "";
     const printBtn = '<div class="actions" style="margin-top:12px"><button class="btn small" type="button" data-print-note="' + esc(pid) + '" data-nid="' + esc(n.id) + '">Print</button></div>';
     showModal(esc(n.type || "Note") + " · " + (p ? p.name : pid),
-      (p ? alertsBanner(p) : "") +
+      (p ? alertsBanner(p) : "") + editTop +
       lock + " " + badge(n.status || "Open") +
       '<div class="note-print-preview">' + notePrintHtml(p, n) + "</div>" +
       (adds ? "" : "") +
@@ -10057,7 +10617,7 @@
     const head = pageHead("Admin", "Availability", "",
       canManageAvailability() ? '<button class="btn primary" type="button" data-av-new="1">＋ Template</button>' : "");
     if (!canManageAvailability()) {
-      const body = '<div class="card"><div class="cardbody"><div class="notice">Availability is available when acting as Clinic Manager or MD / Clinic Owner. Change Acting as in the top bar to open this module.</div></div></div>';
+      const body = '<div class="card"><div class="cardbody"><div class="notice">Availability is available when acting as Clinic Manager or MD / Admin. Change Acting as in the top bar to open this module.</div></div></div>';
       renderAdminChrome(head, body);
       return;
     }
@@ -10246,7 +10806,7 @@
   }
   function canCreateInvoice(role) {
     role = role || state.actingRole;
-    return role === "Clinical Coordinator" || role === "Clinic Manager" || role === "MD / Clinic Owner";
+    return role === "Clinical Coordinator" || role === "Clinic Manager" || role === "MD / Admin";
   }
   function canManageQuotes(role) {
     return !isMarketingRole(role);
@@ -10339,7 +10899,7 @@
   function canSeeDissolveConsent(a) {
     if (isOwnerRole()) return true;
     const prov = a && a.provider ? staffRecord(a.provider) : null;
-    return !!(prov && (prov.isMd || prov.role === "MD / Clinic Owner"));
+    return !!(prov && (prov.isMd || prov.role === "MD / Admin"));
   }
   function consentFormVisible(form, a) {
     if (!form) return false;
@@ -10370,9 +10930,14 @@
     opts = opts || {};
     if (!p) return '<div class="consent-list"><div class="empty">No patient on this appointment.</div></div>';
     p.consentRecords = p.consentRecords || [];
+    state.consentListCtx = { apptId: a ? a.id : "", pid: p.id, opts: opts };
     const forms = (BRIZZA.CONSENT_FORMS || []).filter(function (f) { return consentFormVisible(f, a); });
     const hiddenDissolve = (BRIZZA.CONSENT_FORMS || []).some(function (f) { return f.ownerMdOnly && !consentFormVisible(f, a); });
+    const tab = state.consentTab === "nonclinical" ? "nonclinical" : "clinical";
+    const nClin = forms.filter(isClinicalConsent).length;
+    const tabs = '<div class="seg consent-tabs" role="tablist"><button type="button" class="seg-btn' + (tab === "clinical" ? " on" : "") + '" data-consent-tab="clinical">Clinical (' + nClin + ')</button><button type="button" class="seg-btn' + (tab === "nonclinical" ? " on" : "") + '" data-consent-tab="nonclinical">Non-clinical (' + (forms.length - nClin) + ")</button></div>";
     const rows = forms.filter(function (f) {
+      if ((tab === "clinical") !== isClinicalConsent(f)) return false;
       if (!opts.onlyUnsigned) return true;
       const r = consentRecordFor(p, f.id);
       return consentStatusOf(r) !== "Signed" || consentExpired(r);
@@ -10401,8 +10966,8 @@
     );
     return '<div class="consent-list">' +
       (opts.heading === false ? "" : "<h3>Consents</h3>") +
-      helpers +
-      rows +
+      helpers + tabs +
+      (rows || '<div class="row-sub">Nothing to show on this tab.</div>') +
       foot + "</div>";
   }
   function consentSummary(a, p) {
@@ -10427,8 +10992,8 @@
     return '<details class="forms-exp consents-exp" data-consents-for="' + esc(a.id) + '"' + (open ? " open" : "") + ">" +
       '<summary>Consents · ' + sum.signed + " signed" +
         '<button type="button" class="btn-icon consent-add" data-new-consent="' + esc(a.id) + '" title="New consent" aria-label="New consent for ' + esc(p.name) + '">＋</button></summary>' +
-      '<div class="forms-check">' + (lines || '<div class="row-sub">No signed consents yet. Use ＋ to present one.</div>') +
-        '<div class="consent-exp-foot"><button type="button" class="btn tiny" data-toggle-consents="' + esc(a.id) + '">Show all / Present</button></div>' +
+      '<div class="forms-check">' + (lines || '<div class="row-sub">No signed consents yet. Use ＋ to open one for Agree &amp; Sign.</div>') +
+        '<div class="consent-exp-foot"><button type="button" class="btn tiny" data-toggle-consents="' + esc(a.id) + '">Show all</button></div>' +
       "</div></details>";
   }
   function openNewConsentPicker(apptId) {
@@ -10449,6 +11014,69 @@
     if (isMarketingRole()) { toast("Marketing does not complete consents"); return; }
     showModal("Consents · " + p.name, consentListHtml(a, p, { heading: false }), null, "Close");
   }
+  // v35: consents carry the patient's details, sign through an Agree & Sign pad (draw or type), feed Forms and ID,
+  // and list under Clinical / Non-clinical tabs.
+  function isClinicalConsent(f) { return !!f && (f.kind === "treatment" || f.kind === "clinical-photo"); }
+  function personalizeConsentMd(md, p, a, rec) {
+    if (!md || !p) return md;
+    const fill = function (label, val) {
+      md = md.split("| " + label + " | ________________________________ |").join("| " + label + " | **" + val + "** |");
+      md = md.split("| " + label + " | ______________ |").join("| " + label + " | **" + val + "** |");
+    };
+    fill("Patient name", p.name);
+    fill("Patient printed name", p.name);
+    fill("Date of birth", fmtDob(p.dob));
+    fill("Chart ID (Patient ID, for example BRZ0001)", displayId(p.id));
+    const planned = a ? (reasonText(a) || a.type || "") : "";
+    if (planned) { fill("Planned areas", planned); fill("Planned treatment area(s)", planned); }
+    if (rec && rec.signedAt) {
+      const sig = rec.signature && rec.signature.mode === "typed" ? "*" + rec.signature.text + "* (typed e-signature)" : "Signed electronically (drawn)";
+      const d = consentDateIso(rec);
+      md = md.replace("| Patient signature | ________________________________ |\n| Patient printed name | **" + p.name + "** |\n| Date | ______________ |\n| Time | ______________ |",
+        "| Patient signature | " + sig + " |\n| Patient printed name | **" + p.name + "** |\n| Date | **" + (d ? fmtDate(d) : rec.signedAt) + "** |\n| Time | **" + String(rec.signedAt).replace(/^[^,]*,\s*/, "") + "** |");
+      md = md.replace(/(\| I [^|\n]+ \|) ________ \|/g, "$1 ✓ Agreed |");
+    }
+    return md;
+  }
+  function patientInfoStripHtml(p, a) {
+    const bits = [["Patient", p.name], ["DOB", fmtDob(p.dob)], ["Chart ID", displayId(p.id)], ["Phone", p.phone || ""], ["Visit", a ? (fmtDate(a.date) + " · " + (a.type || "") + (a.provider ? " · " + a.provider : "")) : ""]];
+    return '<div class="consent-patient-strip">' + bits.filter(function (b) { return b[1]; }).map(function (b) {
+      return "<div><span>" + esc(b[0]) + "</span><strong>" + esc(b[1]) + "</strong></div>";
+    }).join("") + "</div>";
+  }
+  function sigPadHtml(p, form, apptId) {
+    return '<div class="sig-pad" id="sigPad" hidden data-sig-mode="type">' +
+      '<div class="sig-pad-head"><strong>Patient signature</strong><div class="seg sig-modes" role="tablist">' +
+        '<button type="button" class="seg-btn on" data-sig-mode-btn="type">Type</button><button type="button" class="seg-btn" data-sig-mode-btn="draw">Draw</button></div></div>' +
+      '<div class="sig-type"><input id="sigTyped" type="text" value="' + esc(p.name) + '" aria-label="Typed signature" autocomplete="off"><div class="sig-preview" id="sigPreview">' + esc(p.name) + "</div></div>" +
+      '<div class="sig-draw" hidden><canvas id="sigCanvas" width="560" height="150" aria-label="Draw signature"></canvas><button type="button" class="btn tiny" data-sig-clear="1">Clear</button></div>' +
+      '<p class="row-sub">By signing, ' + esc(p.name) + " agrees to the " + esc(form.title.toLowerCase()) + " form above. Signed " + esc(fmtDate(todayET())) + ".</p>" +
+      '<div class="sig-acts"><button type="button" class="btn" data-sig-cancel="1">Cancel</button><button type="button" class="btn primary" data-sig-confirm="1" data-consent-form="' + esc(form.id) + '" data-pid="' + esc(p.id) + '" data-appt="' + esc(apptId || "") + '">Sign consent</button></div>' +
+      "</div>";
+  }
+  function bindSigPad() {
+    const c = $("#sigCanvas");
+    if (!c || c.dataset.bound) return;
+    c.dataset.bound = "1";
+    const ctx = c.getContext("2d");
+    ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.strokeStyle = "#2B211C";
+    let down = false;
+    const pt = function (e) { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+    c.addEventListener("pointerdown", function (e) { down = true; c.setPointerCapture(e.pointerId); const q = pt(e); ctx.beginPath(); ctx.moveTo(q[0], q[1]); });
+    c.addEventListener("pointermove", function (e) { if (!down) return; const q = pt(e); ctx.lineTo(q[0], q[1]); ctx.stroke(); c.dataset.inked = "1"; });
+    c.addEventListener("pointerup", function () { down = false; });
+    const typed = $("#sigTyped");
+    if (typed) typed.addEventListener("input", function () { const pv = $("#sigPreview"); if (pv) pv.textContent = typed.value; });
+  }
+  function syncConsentFormsAndId(p, form, rec) {
+    p.consents = p.consents || {};
+    const d = consentDateIso(rec);
+    const label = "Signed " + (d ? fmtDate(d) : rec.signedAt) + " · " + form.title;
+    if (form.kind === "treatment") p.consents.clinical = label;
+    if (form.kind === "clinical-photo") p.consents.photo = label;
+    if (form.kind === "marketing-photo") p.consents.marketing = label;
+    if (form.kind === "financial") p.consents.financial = label;
+  }
   function openConsentForm(pid, apptId, formId) {
     const p = patient(pid);
     const a = apptId ? appt(apptId) : null;
@@ -10461,23 +11089,25 @@
     const vol = form.kind === "marketing-photo" ? '<p class="row-sub">Voluntary — never required to book or treat.</p>' : "";
     const pack = (BRIZZA.CONSENT_WORDING || {})[form.id];
     const wording = pack && pack.markdown
-      ? '<div class="consent-wording consent-wording-open">' + renderConsentMarkdown(pack.markdown) + "</div>"
+      ? '<div class="consent-wording consent-wording-open">' + renderConsentMarkdown(personalizeConsentMd(pack.markdown, p, a, rec)) + "</div>"
       : '<p class="row-sub">Wording is not loaded for this form.</p>';
     const canSign = canRecordConsentSignature();
     const maNote = (isMaRole() && !canSign) ? '<p class="row-sub">MA may present; the patient signs, not the MA as provider.</p>' : "";
-    const presentBtn = '<button type="button" class="btn" data-consent-act="present" data-consent-form="' + esc(form.id) + '" data-pid="' + esc(p.id) + '" data-appt="' + esc(apptId || "") + '">Present</button>';
+    const signedNow = status === "Signed" && !expired;
+    const presentBtn = signedNow
+      ? '<span class="row-sub">Signed by ' + esc((rec && rec.signedByPatient) || p.name) + (rec && rec.signature && rec.signature.mode ? " (" + esc(rec.signature.mode) + " signature)" : "") + " · " + esc(rec.signedAt) + "</span>"
+      : '<button type="button" class="btn primary" data-consent-act="agree-sign" data-consent-form="' + esc(form.id) + '" data-pid="' + esc(p.id) + '" data-appt="' + esc(apptId || "") + '">Agree &amp; Sign</button>';
     const body =
       '<div class="consent-form-body" data-consent-form-modal="' + esc(form.id) + '">' +
       '<p class="consent-form-status">' + esc(status) + (expired ? " · 12-month re-sign flag" : "") + "</p>" +
       vol +
       '<p class="row-sub">Re-sign at least once every 12 months, and whenever the service, product, or device changes.' + (expired ? " This record is flagged for re-sign." : "") + "</p>" +
       maNote +
+      patientInfoStripHtml(p, a) +
       wording +
-      '<div class="consent-form-acts">' + presentBtn + "</div></div>";
-    const saveLabel = canSign && (status !== "Signed" || expired) ? "Save" : null;
-    showModal(form.title, body, saveLabel ? function () {
-      applyConsentAction(pid, apptId, formId, "sign", { closeOnSave: true });
-    } : null, saveLabel || "Close");
+      '<div class="consent-form-acts">' + presentBtn + "</div>" + (signedNow ? "" : sigPadHtml(p, form, apptId)) + "</div>";
+    showModal(form.title + " · " + p.name, body, null, "Close");
+    bindSigPad();
   }
   function applyConsentAction(pid, apptId, formId, act, opts) {
     opts = opts || {};
@@ -10510,6 +11140,8 @@
       rec.signedByPatient = p.name;
       rec.witnessedBy = actingName();
       rec.productChanged = false;
+      if (opts.signature) rec.signature = opts.signature;
+      syncConsentFormsAndId(p, form, rec);
       toast("Patient signature recorded · " + rec.signedAt);
       if (opts.closeOnSave !== false) { closeModal(); render(); return; }
     }
@@ -10828,8 +11460,9 @@
   function myDayTabsHtml() {
     const cur = myDayTab();
     const tabs = [["patients", "Today's patients"]];
-    if (canSeeMyDayPending()) tabs.push(["pending", "Pending EMNs (" + pendingEmnCount() + ")"]);
-    if (canStartNote() || isOwnerRole() || canSeeMyDayClinicNotes()) tabs.push(["notes", "Notes"]);
+    // v35: Pending EMNs removed; Notes carries the unsigned count with a hover label.
+    const un = pendingEmnCount();
+    if (canStartNote() || isOwnerRole() || canSeeMyDayClinicNotes()) tabs.push(["notes", 'Notes <span class="unsigned-count" title="' + un + " Unsigned Note" + (un === 1 ? "" : "s") + '">(' + un + ")</span>"]);
     const tabBtns = tabs.map(function (t) {
       const on = t[0] === cur;
       return '<a class="btn small' + (on ? " primary" : "") + '" role="tab" aria-selected="' + (on ? "true" : "false") + '" href="' + hashFor({ page: "emr", myDayTab: t[0], myDayDate: myDayDate() }) + '">' + t[1] + "</a>";
@@ -10876,7 +11509,8 @@
     const edit = canEditNote(n) ? '<button type="button" class="btn tiny" data-edit-note="' + esc(n.id) + '" data-pid="' + esc(p.id) + '">Edit</button>' : "";
     const sign = (!isNoteSigned(n) && canFinalizeNote(n)) ? '<button type="button" class="btn tiny primary" data-quick-sign="' + esc(n.id) + '" data-pid="' + esc(p.id) + '">Sign</button>' : "";
     const openPreview = state.expandedEmn === n.id
-      ? '<div class="emn-preview note-print-preview">' + notePrintHtml(p, n) + '<div class="emn-preview-actions no-print">' + print + "</div></div>"
+      ? '<div class="emn-preview note-print-preview">' + notePrintHtml(p, n) + '<div class="emn-preview-actions no-print">' + print + '<button type="button" class="btn tiny" data-toggle-emn="' + esc(n.id) + '">Close</button></div></div>'
+
       : "";
     const more = '<div class="emn-more"><button type="button" class="btn tiny" data-emn-more="' + esc(n.id) + '" aria-expanded="false" aria-haspopup="true" aria-label="More note actions">⋯</button><div class="emn-more-menu">' + info + preview + print + "</div></div>";
     return '<div class="emn-actions">' + noteStatusChip(n) + view + edit + sign + more + openPreview + "</div>";
@@ -10900,9 +11534,22 @@
     const docs = docList(p);
     const intake = docs.find(function (t) { return /intake/i.test(t) && !/pending/i.test(t); });
     const hx = docs.find(function (t) { return /medical history|history/i.test(t) && !/pending/i.test(t); }) || intake;
+    const signedKind = function (kind) {
+      const r = ((p.consentRecords) || []).filter(function (x) { return x.kind === kind && x.signedAt && !x.archived && !consentExpired(x); }).slice(-1)[0];
+      if (!r) return "";
+      const d = consentDateIso(r);
+      return "Signed " + (d ? fmtDate(d) : r.signedAt) + " · " + (r.title || "");
+    };
+    p.consents = p.consents || {};
+    ["treatment", "clinical-photo", "marketing-photo", "financial"].forEach(function (k) {
+      const s = signedKind(k);
+      const key = { treatment: "clinical", "clinical-photo": "photo", "marketing-photo": "marketing", financial: "financial" }[k];
+      if (s) p.consents[key] = s;
+    });
     const consent = p.consents && p.consents.clinical && !/not yet/i.test(p.consents.clinical);
     const photo = p.consents && p.consents.photo && !/not (yet|authorized)/i.test(p.consents.photo);
     const marketing = p.consents && p.consents.marketing && !/not /i.test(p.consents.marketing);
+    const financial = p.consents && p.consents.financial;
     const id = p.idOnFile;
     return '<div class="forms-check">' +
       formLine(!!intake, "Intake", intake || "Not on file") +
@@ -10910,6 +11557,7 @@
       formLine(!!consent, "Clinical consent", (p.consents && p.consents.clinical) || "Not yet recorded") +
       formLine(!!photo, "Photo consent", (p.consents && p.consents.photo) || "Not on file") +
       formLine(!!marketing, "Marketing consent", (p.consents && p.consents.marketing) || "Not authorized") +
+      formLine(!!financial, "Financial policy", financial || "Not on file") +
       formLine(!!id, "ID on file", id ? ((id.type || "ID") + (id.collected ? " · " + fmtDate(id.collected) : "")) : "Not on file") +
       (id ? '<div class="id-preview" aria-label="ID on file"><div class="id-preview-card"><strong>' + esc(p.name) + "</strong><div>" + esc(fmtDob(p.dob)) + " · " + esc(displayId(p.id)) + "</div><div class=\"row-sub\">" + esc(id.type || "Photo ID") + " on file (synthetic placeholder)</div></div></div>" : "") +
       "</div>";
@@ -10953,9 +11601,7 @@
           (invExists ? "Open invoice" : "Create invoice") +
           (noteChargeN.total ? ' <span class="inv-charge-count' + (noteChargeN.pending ? " is-pending" : "") + '">(' + noteChargeN.total + ")</span>" : "") + "</button>"
       : "";
-    const flowBtn = (!isMarketingRole())
-      ? '<a class="btn tiny" href="' + hashFor({ page: "rooming", date: a.date }) + '">Patient flow</a>'
-      : "";
+    const flowBtn = ""; // v35: Patient Flow is a My Day view now (toggle at the top), so the card button is gone.
     const emnBlock = p ? ('<div class="myday-emns"><div class="row-sub"><strong>Visit EMNs</strong></div>' +
       (visitNotes.map(function (n) {
         return '<div class="emn-row"><div>' + esc(n.type || "Note") + " · " + esc(n.provider || "") + "</div>" + emnActionsHtml(p, n) + "</div>";
@@ -10969,8 +11615,8 @@
       ? ('<details class="forms-exp"' + (state.expandedForms === a.id ? " open" : "") + '><summary>Forms and ID</summary>' + formsChecklistHtml(p) + "</details>" + myDayConsentsHtml(a, p))
       : "";
     const inner =
-      '<div class="flow-head"><a class="patient-name room-name" href="' + href + '">' + esc(p ? p.name : a.patientId) + "</a> " + statusChipHtml(a, { variant: "tint" }) +
-        "</div>" +
+      '<div class="flow-head"><a class="patient-name room-name" href="' + href + '">' + esc(p ? p.name : a.patientId) + '</a> <span class="status-cluster">' + statusChipHtml(a, { variant: "tint" }) + advanceArrowHtml(a) + "</span>" +
+        "</div>" + statusProgressHtml(a) +
       '<div class="emr-snap">' + esc(fmtDate(a.date)) + " · " + esc(fmtTime(a.time)) + " · " + esc(a.type || "") +
         (reasonText(a) ? " · " + esc(reasonText(a)) : "") + " · " + esc(providerAvailLabel(a.provider) || a.provider) +
         (a.suiteId ? " · " + esc(suiteName(a.suiteId)) : "") +
@@ -11069,6 +11715,8 @@
       main = myDayNotesPanel((state.notesScope === "all" && canSeeMyDayClinicNotes()) ? "all" : "mine", false);
     } else if (isClinicClosedDay(day)) {
       main = clinicClosedBanner(day);
+    } else if (myDayView() === "flow") {
+      main = roomingBoardHtml(day, true);
     } else if (fd || coord) {
       const list = clinicDayAppointments(day);
       main = '<div class="card"><div class="cardhead"><h2>' + (day === todayET() ? "Today's patients" : esc(fmtLong(day))) + '</h2></div><div class="cardbody">' +
@@ -11105,23 +11753,23 @@
     if (scopeEl) scopeEl.addEventListener("change", function () { state.notesScope = scopeEl.value; render(); });
     const stEl = $("#notesStatusFilter");
     if (stEl) stEl.addEventListener("change", function () { state.notesStatusFilter = stEl.value; render(); });
+    if (tab === "patients" && myDayView() === "flow" && !isClinicClosedDay(day)) { state.roomingDate = day; startRoomingTick(); bindRoomingDrag(); bindStatusStops(); }
   }
 
   function renderEmr() { renderToday(); }
   function myDayView() {
-    if (!state.myDayView) { try { state.myDayView = localStorage.getItem("brizza-emr-myday-view") || "cards"; } catch (e) { state.myDayView = "cards"; } }
-    return state.myDayView === "split" ? "split" : "cards";
+    if (!state.myDayView) { try { state.myDayView = localStorage.getItem("brizza-emr-myday-view") || "split"; } catch (e) { state.myDayView = "split"; } }
+    return (state.myDayView === "flow" || state.myDayView === "cards") ? "flow" : "split";
   }
   function myDayViewToggleHtml() {
     const v = myDayView();
     return '<div class="seg myday-view-seg" role="group" aria-label="My Day view">' +
-      '<button type="button" class="seg-btn' + (v === "cards" ? " on" : "") + '" data-myday-view="cards" aria-pressed="' + (v === "cards") + '">Cards</button>' +
-      '<button type="button" class="seg-btn' + (v === "split" ? " on" : "") + '" data-myday-view="split" aria-pressed="' + (v === "split") + '">Split view</button></div>';
+      '<button type="button" class="seg-btn' + (v === "split" ? " on" : "") + '" data-myday-view="split" aria-pressed="' + (v === "split") + '">Workspace</button>' +
+      '<button type="button" class="seg-btn' + (v === "flow" ? " on" : "") + '" data-myday-view="flow" aria-pressed="' + (v === "flow") + '">Patient Flow</button></div>';
   }
   function myDayListHtml(list, cardOpts, emptyHtml) {
     // v32 item 38: same cards and actions, two presentations. Split view = day rail on the left, the full visit card on the right.
     if (!list.length) return emptyHtml;
-    if (myDayView() !== "split") return list.map(function (a) { return myDayVisitCard(a, cardOpts); }).join("");
     const pick = list.find(function (a) { return a.id === state.myDayPick; }) || list[0];
     const rail = list.map(function (a) {
       const p = patient(a.patientId);
@@ -11235,6 +11883,218 @@
       : '<div class="empty">' + (mode === "pending" ? "No unsigned clinical notes." : "No signed clinical notes.") + "</div>";
     renderChrome('<a href="' + hashFor({ page: "notes" }) + '">Notes</a>', head, '<div class="card"><div class="cardbody notes-dash">' + toggle + range + list + "</div></div>");
   }
+  /* ---------- v35: Dashboard (per role), Marketing, Sales ----------
+     Research basis (Dec 2, 2026): med spa KPI guides (Prospyr, Mirastart, Phorest, Projected Growth) agree on
+     role ownership — providers: utilization, rebooking, revenue per hour, average ticket, retail attach;
+     Clinical Coordinator: no-show / cancellation rate, schedule gaps, confirmations; manager / owner: revenue vs goal,
+     retention, provider scorecards; marketing: cost per kept appointment, lead-to-consult conversion, channel ROI.
+     All numbers that are not counted from the in-memory store are SAMPLE figures. */
+  function v35Money(n) { return "$" + Math.round(Number(n) || 0).toLocaleString("en-US"); }
+  function v35Pct(n) { return (Math.round((Number(n) || 0) * 10) / 10) + "%"; }
+  function kpiTile(label, value, sub, tone, href) {
+    const inner = '<div class="kpi-label">' + esc(label) + '</div><div class="kpi-value">' + value + "</div>" + (sub ? '<div class="kpi-sub">' + sub + "</div>" : "");
+    return href ? '<a class="kpi-tile' + (tone ? " " + tone : "") + '" href="' + href + '">' + inner + "</a>" : '<div class="kpi-tile' + (tone ? " " + tone : "") + '">' + inner + "</div>";
+  }
+  function barRows(rows, max, fmt) {
+    max = max || Math.max.apply(null, rows.map(function (r) { return Math.max(r.a || 0, r.b || 0); }).concat([1]));
+    return '<div class="hbar-chart">' + rows.map(function (r) {
+      return '<div class="hbar-row"><div class="hbar-name">' + esc(r.name) + '</div><div class="hbar-bars">' +
+        (r.b != null ? '<div class="hbar b" style="width:' + Math.max(2, (r.b / max) * 100) + '%"><span>' + (fmt ? fmt(r.b) : r.b) + "</span></div>" : "") +
+        '<div class="hbar a" style="width:' + Math.max(2, ((r.a || 0) / max) * 100) + '%"><span>' + (fmt ? fmt(r.a) : r.a) + "</span></div></div></div>";
+    }).join("") + "</div>";
+  }
+  function sampleTag() { return '<span class="sample-tag" title="Synthetic sample figures for this mockup">Sample</span>'; }
+  function dashTodayStats(date) {
+    const all = clinicDayAppointments(date, { includeCanceled: true });
+    const live = all.filter(function (a) { return a.status !== "Canceled" && a.status !== "No-show"; });
+    const mine = actingProviderStaff() ? live.filter(function (a) { return a.provider === actingProviderStaff().name; }) : live;
+    const arrived = live.filter(function (a) { return ["Scheduled", "Confirmed"].indexOf(a.status) < 0; });
+    const unconfirmed = (store.appointments || []).filter(function (a) { return a.status === "Scheduled" && a.date >= date && a.date <= addDays(date, 2); });
+    const noShow = all.filter(function (a) { return a.status === "No-show"; }).length;
+    const canceled = all.filter(function (a) { return a.status === "Canceled"; }).length;
+    const waiting = live.filter(function (a) { return a.status === "Checked in" || a.status === "Ready for clinical"; });
+    const checkout = live.filter(function (a) { return a.status === "Ready for checkout"; });
+    const quotesOpen = (store.quotes || []).filter(function (q) { return q.status === "Sent" || q.status === "Draft"; });
+    let unsigned = 0;
+    try { unsigned = pendingEmnCount(); } catch (e) { unsigned = 0; }
+    return { all: all, live: live, mine: mine, arrived: arrived, unconfirmed: unconfirmed, noShow: noShow, canceled: canceled, waiting: waiting, checkout: checkout, quotesOpen: quotesOpen, unsigned: unsigned };
+  }
+  function dashApptList(list, empty) {
+    if (!list.length) return '<div class="empty">' + esc(empty || "Nothing here") + "</div>";
+    return list.slice(0, 8).map(function (a) {
+      const p = patient(a.patientId);
+      return '<a class="row dash-row" href="' + hashFor({ page: "emr", myDayTab: "patients", myDayDate: a.date }) + '"><div><div class="row-title">' + esc(fmtTime(a.time)) + " · " + esc(p ? p.name : a.patientId) + '</div><div class="row-sub">' + esc(a.type) + (visitReasonLabel(a) ? " · " + esc(visitReasonLabel(a)) : "") + " · " + esc(String(a.provider || "").replace(/,.*$/, "")) + "</div></div>" + badge(a.status) + "</a>";
+    }).join("");
+  }
+  const SAMPLE_PROVIDER_KPIS = [
+    { name: "Dr. Valentina A. Rossi, MD", short: "Rossi", util: 78, rebook: 71, ticket: 640, retail: 58, revHr: 512, forecastSvc: 21400, actualSvc: 18950, forecastRetail: 2600, actualRetail: 2210 },
+    { name: "Alessia Costa, NP", short: "Costa", util: 84, rebook: 76, ticket: 585, retail: 44, revHr: 468, forecastSvc: 19800, actualSvc: 20640, forecastRetail: 2100, actualRetail: 1720 },
+    { name: "Hayes, LE", short: "Hayes", util: 69, rebook: 63, ticket: 245, retail: 71, revHr: 196, forecastSvc: 9600, actualSvc: 8820, forecastRetail: 3200, actualRetail: 3460 }
+  ];
+  function providerKpiFor(name) {
+    const short = String(name || "").replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean);
+    return SAMPLE_PROVIDER_KPIS.find(function (k) { return k.name === name || short.indexOf(k.short) >= 0; }) || SAMPLE_PROVIDER_KPIS[0];
+  }
+  function renderDashboard() {
+    const role = state.actingRole;
+    const date = defaultClinicDate();
+    const st = dashTodayStats(date);
+    const myDay = hashFor({ page: "emr", myDayTab: "patients", myDayDate: date });
+    const sched = hashFor({ page: "schedule", date: date, view: "calendar", calMode: "day" });
+    const flow = hashFor({ page: "rooming", date: date });
+    let focus = "";
+    let tiles = "";
+    let side = "";
+    const prov = actingProviderStaff();
+    if (role === "NP Injector" || role === "Aesthetician") {
+      const k = providerKpiFor(prov && prov.name);
+      tiles = kpiTile("My patients today", String(st.mine.length), esc(fmtDate(date)), "", myDay) +
+        kpiTile("Unsigned notes", String(st.unsigned), st.unsigned ? "Sign within 24 hours" : "All caught up", st.unsigned ? "warn" : "good", hashFor({ page: "emr", myDayTab: "notes" })) +
+        kpiTile("Rebooking rate", v35Pct(k.rebook), "Next visit booked before checkout " + sampleTag()) +
+        kpiTile("Utilization", v35Pct(k.util), "Booked ÷ available hours " + sampleTag()) +
+        kpiTile("Average ticket", v35Money(k.ticket), "Per visit, retail included " + sampleTag()) +
+        kpiTile("Retail per visit", v35Money(k.retail), "Aftercare and skincare " + sampleTag());
+      focus = '<div class="card"><div class="cardhead"><h2>My schedule · ' + esc(fmtDate(date)) + '</h2><a class="btn small" href="' + myDay + '">Open My Day</a></div><div class="cardbody">' + dashApptList(st.mine, "No patients booked for you today") + "</div></div>";
+      side = '<div class="card"><div class="cardhead"><h2>Focus this week</h2>' + sampleTag() + '</div><div class="cardbody"><ul class="dash-list"><li>Toxin patients due for a 12-week touch-up: <strong>4</strong></li><li>Filler patients due for a 2-week check: <strong>2</strong></li><li>Top service this month: <strong>' + (role === "Aesthetician" ? "Hydrafacial" : "Neurotoxin") + "</strong></li><li>Open quotes waiting on a decision: <strong>" + st.quotesOpen.length + "</strong></li></ul></div></div>";
+    } else if (role === "Clinical Coordinator") {
+      tiles = kpiTile("Appointments today", String(st.live.length), st.arrived.length + " arrived", "", myDay) +
+        kpiTile("To confirm (next 2 days)", String(st.unconfirmed.length), "Still Scheduled", st.unconfirmed.length ? "warn" : "good", sched) +
+        kpiTile("Ready for checkout", String(st.checkout.length), "Collect payment and rebook", st.checkout.length ? "warn" : "", flow) +
+        kpiTile("No-show / canceled", st.noShow + " / " + st.canceled, "Today") +
+        kpiTile("Open quotes", String(st.quotesOpen.length), "Draft or Sent", "", hashFor({ page: "quotes" })) +
+        kpiTile("Rebook at checkout", "68%", "Clinic, this month " + sampleTag());
+      focus = '<div class="card"><div class="cardhead"><h2>Confirmations to make</h2><a class="btn small" href="' + sched + '">Open Schedule</a></div><div class="cardbody">' + dashApptList(st.unconfirmed, "Everyone in the next 2 days is confirmed") + "</div></div>";
+      side = '<div class="card"><div class="cardhead"><h2>Waiting now</h2><a class="btn small" href="' + flow + '">Patient Flow</a></div><div class="cardbody">' + dashApptList(st.waiting, "Nobody waiting") + "</div></div>";
+    } else if (role === "Medical Assistant") {
+      tiles = kpiTile("Waiting to room", String(st.waiting.length), "Checked in or Ready for clinical", st.waiting.length ? "warn" : "good", flow) +
+        kpiTile("Appointments today", String(st.live.length), esc(fmtDate(date)), "", myDay) +
+        kpiTile("Ready for checkout", String(st.checkout.length), "Hand off to the Clinical Coordinator", "", flow);
+      focus = '<div class="card"><div class="cardhead"><h2>Room next</h2><a class="btn small" href="' + flow + '">Patient Flow</a></div><div class="cardbody">' + dashApptList(st.waiting, "Nobody waiting") + "</div></div>";
+      side = '<div class="card"><div class="cardhead"><h2>Today</h2></div><div class="cardbody">' + dashApptList(st.live, "No appointments") + "</div></div>";
+    } else if (isMarketingRole()) {
+      tiles = kpiTile("New leads (month)", "86", "+12% vs last month " + sampleTag()) +
+        kpiTile("Cost per kept consult", "$142", "Target under $150 " + sampleTag(), "good") +
+        kpiTile("Consult → treatment", "61%", "Consults kept that booked treatment " + sampleTag()) +
+        kpiTile("Reviews (month)", "14", "4.9 average " + sampleTag());
+      focus = '<div class="card"><div class="cardhead"><h2>Marketing</h2><a class="btn small" href="' + hashFor({ page: "marketing" }) + '">Open Marketing</a></div><div class="cardbody">' + marketingChannelTable() + "</div></div>";
+      side = '<div class="card"><div class="cardhead"><h2>Upcoming</h2></div><div class="cardbody">' + marketingCalendarHtml() + "</div></div>";
+    } else {
+      // MD / Admin and Clinic Manager: business view.
+      const svc = SAMPLE_PROVIDER_KPIS.reduce(function (n, k) { return n + k.actualSvc; }, 0);
+      const ret = SAMPLE_PROVIDER_KPIS.reduce(function (n, k) { return n + k.actualRetail; }, 0);
+      const goal = 62000;
+      tiles = kpiTile("Revenue month to date", v35Money(svc + ret), Math.round(((svc + ret) / goal) * 100) + "% of " + v35Money(goal) + " goal " + sampleTag(), "", hashFor({ page: "sales" })) +
+        kpiTile("Appointments today", String(st.live.length), st.arrived.length + " arrived · " + st.noShow + " no-show", "", myDay) +
+        kpiTile("Unsigned notes", String(st.unsigned), "All providers", st.unsigned ? "warn" : "good", hashFor({ page: "emr", myDayTab: "notes" })) +
+        kpiTile("Retail to service", v35Pct((ret / svc) * 100), "Industry target 15–20% " + sampleTag()) +
+        kpiTile("Rebooking rate", "70%", "Clinic, this month " + sampleTag()) +
+        kpiTile("Active memberships", "38", "$7,140 monthly recurring " + sampleTag());
+      focus = '<div class="card"><div class="cardhead"><h2>Provider scorecard · this month</h2>' + sampleTag() + '</div><div class="cardbody" style="padding:0"><table class="table"><thead><tr><th>Provider</th><th>Utilization</th><th>Rebooking</th><th>Avg ticket</th><th>Revenue / hour</th><th>Retail / visit</th></tr></thead><tbody>' +
+        SAMPLE_PROVIDER_KPIS.map(function (k) { return "<tr><td>" + esc(k.name) + "</td><td>" + v35Pct(k.util) + "</td><td>" + v35Pct(k.rebook) + "</td><td>" + v35Money(k.ticket) + "</td><td>" + v35Money(k.revHr) + "</td><td>" + v35Money(k.retail) + "</td></tr>"; }).join("") +
+        "</tbody></table></div></div>";
+      side = '<div class="card"><div class="cardhead"><h2>Today at a glance</h2><a class="btn small" href="' + myDay + '">My Day</a></div><div class="cardbody">' + dashApptList(st.live, "No appointments") + '</div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="cardhead"><h2>Quick links</h2></div><div class="cardbody dash-links"><a class="btn small" href="' + hashFor({ page: "sales" }) + '">Sales</a><a class="btn small" href="' + hashFor({ page: "marketing" }) + '">Marketing</a><a class="btn small" href="' + hashFor({ page: "admin", adminTab: "inventory" }) + '">Inventory</a><a class="btn small" href="' + hashFor({ page: "admin", adminTab: "availability" }) + '">Availability</a></div></div>';
+    }
+    const who = (actingStaffRecord() && actingStaffRecord().name) || role;
+    const first = String(who).replace(/^Dr\.\s*/, "").split(/\s+/)[0];
+    const head = pageHead("Dashboard", "Good " + (Number(String(BRIZZA.DEMO_CLOCK.time).slice(0, 2)) < 12 ? "morning" : "afternoon") + ", " + (role === "MD / Admin" ? "Dr. Rossi" : first),
+      esc(role) + " dashboard · " + esc(fmtLong ? fmtLong(date) : fmtDate(date)), '<a class="btn small" href="' + myDay + '">My Day</a><a class="btn small" href="' + sched + '">Schedule</a>');
+    renderChrome("Dashboard", head, '<div class="kpi-grid">' + tiles + '</div><div class="grid dash-grid"><div>' + focus + "</div><div>" + side + "</div></div>");
+  }
+  function marketingChannelTable() {
+    const rows = [
+      ["Instagram (organic + paid)", 31, 18, 14, 9, 1450, 8200],
+      ["Google Ads", 22, 13, 11, 7, 1680, 6900],
+      ["Google Business Profile", 15, 10, 9, 6, 0, 5100],
+      ["Patient referral", 11, 9, 9, 7, 300, 6400],
+      ["Email / SMS (existing patients)", 7, 6, 6, 5, 90, 3300]
+    ];
+    return '<table class="table"><thead><tr><th>Channel</th><th>Leads</th><th>Consults booked</th><th>Kept</th><th>Treated</th><th>Spend</th><th>Cost / kept</th><th>Revenue</th><th>ROI</th></tr></thead><tbody>' +
+      rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td>" + v35Money(r[5]) + "</td><td>" + (r[5] ? v35Money(r[5] / r[3]) : "—") + "</td><td>" + v35Money(r[6]) + "</td><td>" + (r[5] ? (Math.round((r[6] / r[5]) * 10) / 10) + "×" : "—") + "</td></tr>"; }).join("") +
+      "</tbody></table>" + '<div class="row-sub" style="padding:8px 12px">' + sampleTag() + " Synthetic month-to-date figures. Cost per kept consult uses consults that showed, not bookings.</div>";
+  }
+  function marketingCalendarHtml() {
+    const items = [["Dec 7", "Holiday glow week", "Email + Instagram · facials and Hydrafacial gift cards"], ["Dec 14", "Gift card push", "SMS to opted-in patients only"], ["Jan 4", "New year refresh", "Neurotoxin touch-up reminders (12 weeks+)"], ["Jan 18", "Membership month", "Treatment Bank and Skin plan explainer"]];
+    return '<ul class="dash-list">' + items.map(function (i) { return "<li><strong>" + esc(i[0]) + "</strong> · " + esc(i[1]) + '<div class="row-sub">' + esc(i[2]) + "</div></li>"; }).join("") + "</ul>";
+  }
+  function canSeeMarketing() { return isMarketingRole() || isOwnerRole() || state.actingRole === "Clinic Manager"; }
+  function canSeeSales() { return isOwnerRole() || state.actingRole === "Clinic Manager"; }
+  function noAccessCard(what) { return '<div class="card"><div class="cardbody"><div class="notice">' + esc(what) + " is available to MD / Admin and Clinic Manager" + (what === "Marketing" ? " and Marketing Specialist" : "") + ". Change Acting role to view it.</div></div></div>"; }
+  function renderMarketing() {
+    const tab = state.mktTab || "overview";
+    const tabs = [["overview", "Overview"], ["campaigns", "Campaigns"], ["reactivation", "Reactivation"], ["reviews", "Reviews"]];
+    const head = pageHead("Marketing", "Marketing", "Lead sources, campaigns, reactivation and reviews · " + sampleTag() + " figures", "");
+    if (!canSeeMarketing()) { renderChrome("Marketing", head, noAccessCard("Marketing")); return; }
+    const tabBar = '<div class="tabs v35-tabs">' + tabs.map(function (t) { return '<a class="tab' + (tab === t[0] ? " active" : "") + '" href="' + hashFor({ page: "marketing", mktTab: t[0] }) + '">' + t[1] + "</a>"; }).join("") + "</div>";
+    let body = "";
+    if (tab === "overview") {
+      body = '<div class="kpi-grid">' + kpiTile("New leads", "86", "Month to date") + kpiTile("Consults booked", "56", "65% of leads") + kpiTile("Consults kept", "49", "88% show rate") + kpiTile("Treated", "34", "Consult → treatment 69%") + kpiTile("Cost per new patient", "$104", "Spend ÷ new treated patients") + kpiTile("LTV : CAC", "6.8 : 1", "12-month value ÷ acquisition cost") + "</div>" +
+        '<div class="grid dash-grid"><div class="card"><div class="cardhead"><h2>Channel performance</h2></div><div class="cardbody" style="padding:0">' + marketingChannelTable() + '</div></div><div class="card"><div class="cardhead"><h2>Lead funnel</h2></div><div class="cardbody">' +
+        [["Leads", 86], ["Consults booked", 56], ["Kept", 49], ["Treated", 34], ["Rebooked", 25]].map(function (s) { return '<div class="funnel-step"><span>' + s[0] + '</span><div class="funnel-bar" style="width:' + (s[1] / 86) * 100 + '%">' + s[1] + "</div></div>"; }).join("") + "</div></div></div>";
+    } else if (tab === "campaigns") {
+      body = '<div class="grid dash-grid"><div class="card"><div class="cardhead"><h2>Campaign calendar</h2></div><div class="cardbody">' + marketingCalendarHtml() + '</div></div><div class="card"><div class="cardhead"><h2>Before you post</h2></div><div class="cardbody"><ul class="dash-list"><li>Patient photos and testimonials only with a signed Marketing photography consent on file.</li><li>No outcome guarantees; state that results vary.</li><li>Promotions for prescription treatments name the licensed provider.</li><li>SMS and email go only to patients who opted in.</li></ul><div class="row-sub">Checklist for this mockup, not legal advice.</div></div></div></div>';
+    } else if (tab === "reactivation") {
+      const due = (store.patients || []).map(function (p) {
+        const last = lastVisitBefore(p.id, addDays(defaultClinicDate(), 1));
+        return { p: p, last: last, days: last ? daysBetween(last.date, defaultClinicDate()) : null };
+      }).filter(function (r) { return r.last; }).sort(function (a, b) { return b.days - a.days; });
+      body = '<div class="card"><div class="cardhead"><h2>Patients to win back</h2><span class="row-sub">Longest since last visit first · counted from sample appointments</span></div><div class="cardbody" style="padding:0"><table class="table"><thead><tr><th>Patient</th><th>Last visit</th><th>Days since</th><th>Last service</th><th>Marketing consent</th></tr></thead><tbody>' +
+        due.map(function (r) { const c = consentRecordFor(r.p, "consent-photo-marketing"); return '<tr><td><a href="' + hashFor({ page: "patients", selected: r.p.id, tab: "demographics" }) + '">' + esc(r.p.name) + "</a></td><td>" + esc(fmtDate(r.last.date)) + "</td><td>" + r.days + "</td><td>" + esc(r.last.type) + "</td><td>" + esc(c && consentStatusOf(c) === "Signed" ? "On file" : "Not on file") + "</td></tr>"; }).join("") +
+        "</tbody></table></div></div>";
+    } else {
+      body = '<div class="kpi-grid">' + kpiTile("Reviews this month", "14", "Goal 12") + kpiTile("Average rating", "4.9 ★", "Google + Instagram") + kpiTile("Review requests sent", "41", "34% reply rate") + "</div>" +
+        '<div class="card"><div class="cardhead"><h2>Latest reviews</h2></div><div class="cardbody"><ul class="dash-list"><li>★★★★★ “Calm, beautiful space and a very natural result.” · Google · Nov 29</li><li>★★★★★ “Hayes explained every step of my facial.” · Google · Nov 24</li><li>★★★★☆ “Great visit, parking was tricky.” · Google · Nov 20</li></ul><div class="row-sub">' + sampleTag() + " Synthetic reviews.</div></div></div>";
+    }
+    renderChrome("Marketing", head, tabBar + '<div class="v35-tabbody">' + body + "</div>");
+  }
+  function invoiceTotalNumber(inv) {
+    try { const t = invoiceTotals(inv); return Number(t.total != null ? t.total : t.grand) || 0; } catch (e) { return 0; }
+  }
+  function renderSales() {
+    const tab = state.salesTab || "overview";
+    const tabs = [["overview", "Overview"], ["forecast", "Forecast vs actual"], ["register", "Sales register"], ["packages", "Packages & memberships"]];
+    const head = pageHead("Sales", "Sales", "Service and retail sales, forecasts and the register · " + sampleTag() + " figures except the register", "");
+    if (!canSeeSales()) { renderChrome("Sales", head, noAccessCard("Sales")); return; }
+    const tabBar = '<div class="tabs v35-tabs">' + tabs.map(function (t) { return '<a class="tab' + (tab === t[0] ? " active" : "") + '" href="' + hashFor({ page: "sales", salesTab: t[0] }) + '">' + t[1] + "</a>"; }).join("") + "</div>";
+    const K = SAMPLE_PROVIDER_KPIS;
+    const sum = function (f) { return K.reduce(function (n, k) { return n + k[f]; }, 0); };
+    let body = "";
+    if (tab === "overview") {
+      const svc = sum("actualSvc"), ret = sum("actualRetail");
+      body = '<div class="kpi-grid">' + kpiTile("Service sales", v35Money(svc), "Month to date") + kpiTile("Retail sales", v35Money(ret), "Month to date") + kpiTile("Retail to service", v35Pct((ret / svc) * 100), "Target 15–20%") + kpiTile("Average ticket", "$498", "Per visit") + kpiTile("Packages sold", "9", "$11,850") + kpiTile("Membership revenue", "$7,140", "Monthly recurring") + "</div>" +
+        '<div class="grid dash-grid"><div class="card"><div class="cardhead"><h2>Sales by category</h2></div><div class="cardbody">' + barRows([{ name: "Neurotoxin", a: 18400 }, { name: "Filler", a: 15300 }, { name: "Facials & peels", a: 7900 }, { name: "Microneedling", a: 4950 }, { name: "Wax & brows", a: 1860 }, { name: "Retail", a: ret }], null, v35Money) + '</div></div><div class="card"><div class="cardhead"><h2>Top retail products</h2></div><div class="cardbody"><ul class="dash-list"><li>SkinCeuticals C E Ferulic · 14 sold</li><li>Triple Lipid Restore · 9 sold</li><li>Daily sunscreen SPF 50 · 22 sold</li></ul></div></div></div>';
+    } else if (tab === "forecast") {
+      const fs = sum("forecastSvc"), fr = sum("forecastRetail"), as = sum("actualSvc"), ar = sum("actualRetail");
+      body = '<div class="kpi-grid three">' + kpiTile("Projected service", v35Money(fs), "This month") + kpiTile("Projected retail", v35Money(fr), "This month") + kpiTile("Retail-to-service goal", "15%", "Projected " + v35Pct((fr / fs) * 100)) +
+        kpiTile("Actual service", v35Money(as), Math.round((as / fs) * 100) + "% of projection", as >= fs ? "good" : "") + kpiTile("Actual retail", v35Money(ar), Math.round((ar / fr) * 100) + "% of projection", ar >= fr ? "good" : "") + kpiTile("Actual retail to service", v35Pct((ar / as) * 100), "Month to date") + "</div>" +
+        '<div class="card"><div class="cardhead"><h2>Provider forecast vs actual</h2><span class="legend"><i class="lg b"></i>Projected <i class="lg a"></i>Actual</span></div><div class="cardbody">' +
+        K.map(function (k) { return '<div class="fc-provider"><div class="fc-name">' + esc(k.name) + "</div>" + barRows([{ name: "Service", a: k.actualSvc, b: k.forecastSvc }, { name: "Retail", a: k.actualRetail, b: k.forecastRetail }], 22000, v35Money) + "</div>"; }).join("") + "</div></div>";
+    } else if (tab === "register") {
+      const rows = (store.invoices || []).slice().reverse();
+      body = '<div class="card"><div class="cardhead"><h2>Sales register</h2><span class="row-sub">Live from invoices in this session</span></div><div class="cardbody" style="padding:0"><table class="table"><thead><tr><th>Invoice</th><th>Patient</th><th>Items</th><th>Status</th><th>Total</th><th></th></tr></thead><tbody>' +
+        (rows.map(function (inv) { const p = patient(inv.patientId); return "<tr><td>" + esc(inv.id) + "</td><td>" + esc(p ? p.name : inv.patientId) + "</td><td>" + esc((inv.lines || []).map(function (l) { return l.name; }).join(", ")) + "</td><td>" + esc(inv.status || "") + "</td><td>" + v35Money(invoiceTotalNumber(inv)) + '</td><td><a class="btn small" href="' + hashFor({ page: "pos", invoiceId: inv.id }) + '">Open</a></td></tr>'; }).join("") || '<tr><td colspan="6"><div class="empty">No invoices</div></td></tr>') +
+        "</tbody></table></div></div>";
+    } else {
+      body = '<div class="card"><div class="cardhead"><h2>Packages & memberships</h2><a class="btn small" href="' + hashFor({ page: "pos" }) + '">Sell in POS</a></div><div class="cardbody" style="padding:0"><table class="table"><thead><tr><th>Name</th><th>Type</th><th>Price</th><th>What it includes</th></tr></thead><tbody>' +
+        (BRIZZA.CATALOG || []).filter(function (c) { return c.kind === "package" || c.kind === "membership"; }).map(function (c) { return "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.kind === "package" ? "Package" : "Membership") + "</td><td>" + v35Money(c.price) + (c.kind === "membership" ? " / month" : "") + "</td><td>" + esc(c.note || "") + "</td></tr>"; }).join("") +
+        "</tbody></table></div></div>";
+    }
+    renderChrome("Sales", head, tabBar + '<div class="v35-tabbody">' + body + "</div>");
+  }
+
+  function fillMissingReasons() {
+    // v35: the reason is required and always shown on the card; give sample visits that had none a sensible one.
+    const cycle = ["Toxins", "Fillers", "Facial", "Microneedling", "Chemical Peel"];
+    let i = 0;
+    (store.appointments || []).forEach(function (a) {
+      if (isConsultType(a.type)) {
+        if (!consultService(a)) { a.consultingFor = cycle[i % cycle.length]; i += 1; }
+      } else {
+        const rest = (a.reasons || []).filter(function (r) { return r !== "New Patient" && r !== "Existing Patient" && r !== "Established Patient"; });
+        if (!rest.length) { const r = reasonsForType(a.type)[0]; if (r) a.reasons = (a.reasons || []).concat([r.name]); }
+      }
+    });
+  }
   function render() {
     if (state.page === "patients" && state.selected) state.lastPatientId = state.selected;
     expireQuotes();
@@ -11261,6 +12121,9 @@
     else if (state.page === "rooming") renderRooming();
     else if (state.page === "inventory") renderInventory();
     else if (state.page === "emr") renderEmr();
+    else if (state.page === "dashboard") renderDashboard();
+    else if (state.page === "marketing") renderMarketing();
+    else if (state.page === "sales") renderSales();
     else if (state.page === "notes") { state.page = "emr"; state.myDayTab = state.notesScope === "mine" ? "mine" : "notes"; renderToday(); }
     else renderPatients();
     if (state.demo.running) paintDemoPanel();
@@ -11782,6 +12645,8 @@
       }
       return;
     }
+    const peekBand = document.body.classList.contains("has-note-dock") && e.target.closest(".md-detail .jewel-band");
+    if (peekBand) { document.body.classList.toggle("note-dock-peek"); placeNoteDock(); return; }
     const mdView = e.target.closest("[data-myday-view]");
     if (mdView) {
       e.preventDefault();
@@ -11908,6 +12773,67 @@
     if (openConsentFormBtn) {
       e.preventDefault();
       openConsentForm(openConsentFormBtn.getAttribute("data-pid"), openConsentFormBtn.getAttribute("data-appt"), openConsentFormBtn.getAttribute("data-open-consent-form"));
+      return;
+    }
+    const cTab = e.target.closest("[data-consent-tab]");
+    if (cTab) {
+      state.consentTab = cTab.getAttribute("data-consent-tab");
+      const list = cTab.closest(".consent-list");
+      const host = list && list.parentNode;
+      if (list && host && state.consentListCtx) {
+        const ctx = state.consentListCtx;
+        const tmp = document.createElement("div");
+        tmp.innerHTML = consentListHtml(appt(ctx.apptId), patient(ctx.pid), ctx.opts);
+        host.replaceChild(tmp.firstChild, list);
+      } else render();
+      return;
+    }
+    const sigModeBtn = e.target.closest("[data-sig-mode-btn]");
+    if (sigModeBtn) {
+      const mode = sigModeBtn.getAttribute("data-sig-mode-btn");
+      const pad = $("#sigPad");
+      if (pad) {
+        pad.setAttribute("data-sig-mode", mode);
+        $$("#sigPad [data-sig-mode-btn]").forEach(function (b) { b.classList.toggle("on", b === sigModeBtn); });
+        pad.querySelector(".sig-type").hidden = mode !== "type";
+        pad.querySelector(".sig-draw").hidden = mode !== "draw";
+      }
+      return;
+    }
+    if (e.target.closest("[data-sig-clear]")) { const c = $("#sigCanvas"); if (c) { c.getContext("2d").clearRect(0, 0, c.width, c.height); delete c.dataset.inked; } return; }
+    if (e.target.closest("[data-sig-cancel]")) { const pad = $("#sigPad"); if (pad) pad.hidden = true; return; }
+    const sigOk = e.target.closest("[data-sig-confirm]");
+    if (sigOk) {
+      const pad = $("#sigPad");
+      const mode = pad ? pad.getAttribute("data-sig-mode") : "type";
+      let signature;
+      if (mode === "draw") {
+        const c = $("#sigCanvas");
+        if (!c || !c.dataset.inked) { toast("Draw the signature first"); return; }
+        signature = { mode: "drawn", image: c.toDataURL("image/png") };
+      } else {
+        const t = ($("#sigTyped") && $("#sigTyped").value || "").trim();
+        if (!t) { toast("Type the patient's name to sign"); return; }
+        signature = { mode: "typed", text: t };
+      }
+      applyConsentAction(sigOk.getAttribute("data-pid"), sigOk.getAttribute("data-appt"), sigOk.getAttribute("data-consent-form"), "sign", { closeOnSave: false, signature: signature });
+      openConsentForm(sigOk.getAttribute("data-pid"), sigOk.getAttribute("data-appt"), sigOk.getAttribute("data-consent-form"));
+      return;
+    }
+    const agree = e.target.closest('[data-consent-act="agree-sign"]');
+    if (agree) {
+      e.preventDefault();
+      if (!canRecordConsentSignature()) { toast("The medical assistant can present this form; the patient signs with a provider or the Clinical Coordinator."); return; }
+      const pad = $("#sigPad");
+      const p = patient(agree.getAttribute("data-pid"));
+      const rec = p ? consentRecordFor(p, agree.getAttribute("data-consent-form")) : null;
+      if (p && !(rec && rec.presentedAt)) {
+        p.consentRecords = p.consentRecords || [];
+        const form = (BRIZZA.CONSENT_FORMS || []).find(function (f) { return f.id === agree.getAttribute("data-consent-form"); });
+        if (rec) { rec.presentedAt = nowET(); rec.presentedBy = actingName(); }
+        else if (form) p.consentRecords.push({ id: nextId("CN-", p.consentRecords), formId: form.id, title: form.title, kind: form.kind, appointmentId: agree.getAttribute("data-appt"), presentedAt: nowET(), presentedBy: actingName() });
+      }
+      if (pad) { pad.hidden = false; pad.scrollIntoView({ block: "nearest" }); const t = $("#sigTyped"); if (t) t.focus(); }
       return;
     }
     const consentAct = e.target.closest("[data-consent-act]");
@@ -12229,6 +13155,23 @@
     if (addendumBtn) { e.preventDefault(); saveNoteAddendum(addendumBtn.getAttribute("data-pid"), addendumBtn.getAttribute("data-save-addendum")); return; }
     const procC = e.target.closest("[data-proc-from-consult]");
     if (procC) { e.preventDefault(); openProcedureFromConsult(procC.getAttribute("data-pid"), procC.getAttribute("data-proc-from-consult")); return; }
+    const procIn = e.target.closest("[data-proc-in-note]");
+    if (procIn) {
+      e.preventDefault();
+      const draft = state.noteDraft;
+      if (!draft) return;
+      draft.values = collectNoteValues();
+      readNoteInfo(draft);
+      if ($("#emnChargeRows")) draft.charges = collectEmnCharges();
+      draft.withProcedure = !draft.withProcedure;
+      if (draft.info) draft.info.title = "";
+      draft.previewEdited = false;
+      draft.activeTab = draft.withProcedure ? "sec-procedure" : "";
+      paintNoteComposer();
+      return;
+    }
+    const mapApprove = e.target.closest("[data-map-approve]");
+    if (mapApprove) { e.preventDefault(); approveMapCharges(mapApprove.getAttribute("data-map-approve")); return; }
     const procD = e.target.closest("[data-proc-from-draft]");
     if (procD) {
       e.preventDefault();
@@ -12268,7 +13211,7 @@
       const a = appt(t.dataset.roomAdvance) || store.appointments.find((x) => x.id === t.dataset.roomAdvance);
       const rec = (store.rooming || []).find((r) => r.id === t.dataset.roomAdvance);
       const current = a ? a.status : (rec && rec.status);
-      const nxt = nextRoomingStatus(current);
+      const nxt = nextRoomingStatus(current) || nextVisitStatus(current);
       if (nxt) setVisitStatus((a && a.id) || (rec && rec.appointmentId), nxt);
       return;
     }
@@ -12310,6 +13253,19 @@
   }
 
   function onChange(e) {
+    if (e.target && e.target.name === "fReasonPick") {
+      const lab = e.target.closest(".reason-chip");
+      if (lab) lab.classList.toggle("is-on", e.target.checked);
+      const hid = $("#fReason");
+      if (hid) {
+        hid.value = $$('#modal input[name="fReasonPick"]:checked').map(function (el) { return el.value; }).join(", ");
+        hid.dispatchEvent(new Event("change"));
+      }
+    }
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-sched-jump") && e.target.value) {
+      go({ page: "schedule", date: e.target.value, view: "calendar", calMode: state.calMode || "week" });
+      return;
+    }
     const chName = e.target && e.target.closest && e.target.closest("[data-emn-charge-name]");
     if (chName) {
       const i = chName.getAttribute("data-emn-charge-name");
@@ -12483,7 +13439,7 @@
     state.contrast = checkContrast();
     if (state.contrast.failed) console.warn("Contrast check failures", state.contrast);
     else console.info("Theme contrast: all configured text/background pairs meet their WCAG targets.");
-    if (!location.hash) history.replaceState(null, "", hashFor({ page: "emr", myDayTab: "patients", myDayDate: defaultClinicDate() }));
+    if (!location.hash) history.replaceState(null, "", hashFor({ page: "dashboard" }));
     window.addEventListener("hashchange", applyRoute);
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", function (e) {

@@ -96,18 +96,38 @@ BRIZZA.appointmentReasons = [
   { id: "eyebrows", name: "Eyebrows" },
   { id: "lips", name: "Lips" },
   { id: "face", name: "Face" },
-  { id: "follow-up", name: "Follow-up" }
+  { id: "follow-up", name: "Follow-up" },
+  /* v35 reasons */
+  { id: "mn-face", name: "Face" },
+  { id: "mn-face-neck", name: "Face & Neck", minutes: 90 },
+  { id: "mn-neck", name: "Neck", minutes: 60 },
+  { id: "dissolve-lips", name: "Lips" },
+  { id: "dissolve-undereye", name: "Undereye" },
+  { id: "dissolve-cheeks", name: "Cheeks" },
+  { id: "dissolve-folds", name: "Facial Folds" },
+  { id: "dissolve-body", name: "Body" },
+  { id: "dissolve-other", name: "Other" },
+  { id: "dermaplaning", name: "Dermaplaning", minutes: 45 },
+  { id: "microdermabrasion", name: "Microdermabrasion", minutes: 45 },
+  { id: "led", name: "LED Light Therapy", minutes: 30 },
+  { id: "brow-lamination", name: "Brow lamination", minutes: 45 },
+  { id: "brow-tint", name: "Brow tinting", minutes: 15 },
+  { id: "lash-lift", name: "Lash lift", minutes: 45 },
+  { id: "lash-tint", name: "Lash tint", minutes: 20 },
+  { id: "lash-lift-tint", name: "Lash lift & tint", minutes: 60 }
 ];
 
 BRIZZA.appointmentTypes = [
   { id: "consultation", name: "Consultation", minutes: 15, confirmName: "Consultation", confirmDraft: true, reasonIds: ["new-patient", "existing-patient"], deposit: 50 },
   { id: "neurotoxin", name: "Neurotoxin", minutes: 30, confirmName: "Neurotoxin", confirmDraft: true, reasonIds: ["botox", "jeuveau", "toxin-touch-up"] },
   { id: "filler", name: "Filler", minutes: 30, confirmName: "Filler", confirmDraft: true, reasonIds: ["juvederm", "volbella"] },
-  { id: "dissolve", name: "Dissolve", minutes: 45, confirmName: "Dissolve", confirmDraft: true, reasonIds: ["dissolve"], requiredRole: "MD / Clinic Owner" },
-  { id: "facial", name: "Facial", minutes: 60, confirmName: "Facial", confirmDraft: true, reasonIds: ["mini-facial", "facial", "hydrafacial"] },
+  { id: "dissolve", name: "Dissolve", minutes: 45, confirmName: "Dissolve", confirmDraft: true, reasonIds: ["dissolve-lips", "dissolve-undereye", "dissolve-cheeks", "dissolve-folds", "dissolve-body", "dissolve-other"], requiredRole: "MD / Admin" },
+  { id: "facial", name: "Facial", minutes: 60, confirmName: "Facial", confirmDraft: true, reasonIds: ["mini-facial", "facial", "hydrafacial", "dermaplaning", "microdermabrasion", "led"] },
   { id: "chemical-peel", name: "Chemical Peel", minutes: 60, confirmName: "Chemical Peel", confirmDraft: true, reasonIds: ["chemical-peel"] },
-  { id: "microneedling", name: "Microneedling", minutes: 75, confirmName: "Microneedling", confirmDraft: true, reasonIds: ["microneedling"] },
+  { id: "microneedling", name: "Microneedling", minutes: 75, confirmName: "Microneedling", confirmDraft: true, reasonIds: ["mn-face", "mn-face-neck", "mn-neck"] },
   { id: "wax", name: "Wax", minutes: 30, confirmName: "Wax", confirmDraft: true, reasonIds: ["eyebrows", "lips", "face"], requiredRole: "Aesthetician" },
+  { id: "brows-lashes", name: "Brows & Lashes", minutes: 45, confirmName: "Brows & Lashes", confirmDraft: true, reasonIds: ["brow-lamination", "brow-tint", "lash-lift", "lash-tint", "lash-lift-tint"], requiredRole: "Aesthetician" },
+  { id: "consult-treatment", name: "Consult & Treatment", minutes: 45, confirmName: "Consult & Treatment", confirmDraft: true, reasonIds: ["new-patient", "existing-patient"], deposit: 50 },
   { id: "follow-up", name: "Follow-up", minutes: 15, confirmName: "Follow-up", confirmDraft: true, reasonIds: ["follow-up", "botox", "jeuveau", "juvederm", "volbella", "mini-facial", "facial", "hydrafacial", "chemical-peel", "microneedling", "toxin-touch-up"] }
 ];
 
@@ -116,11 +136,13 @@ BRIZZA.appointmentTypes = [
 BRIZZA.CARD_CREAM = "#FFFCF6";
 BRIZZA.CANCEL_FEE = 50;
 BRIZZA.TYPE_FAMILIES = [
-  { id: "injectables", name: "Injectables", short: "Injectables", types: ["Neurotoxin", "Filler", "Dissolve"], band: "#584682", bandFg: "#FFFCF6" },
-  { id: "skin", name: "Skin", short: "Skin", types: ["Facial", "Chemical Peel", "Microneedling", "Hydrafacial", "Mini Facial", "Customized Facial"], band: "#026C52", bandFg: "#FFFCF6" },
-  { id: "wax", name: "Wax", short: "Wax", types: ["Wax"], band: "#D8A959", bandFg: "#352820" },
-  { id: "consult", name: "Consult / Follow-up", short: "Consult", types: ["Consultation", "Follow-up"], band: "#00589D", bandFg: "#FFFCF6" },
-  { id: "admin", name: "Admin", short: "Admin", types: ["Admin", "Meeting", "Rep meeting", "Lunch", "Personal", "OFF"], band: "#C3C7CB", bandFg: "#352820" }
+  { id: "injectables", name: "Injectables", short: "Injectables", types: ["Neurotoxin", "Filler", "Dissolve"], band: "#6A4BC4", bandFg: "#FFFFFF", tint: "#EEE9FB" },
+  { id: "skin", name: "Skin", short: "Skin", types: ["Facial", "Chemical Peel", "Microneedling", "Hydrafacial", "Mini Facial", "Customized Facial"], band: "#0E8A6A", bandFg: "#FFFFFF", tint: "#E1F4EE" },
+  { id: "wax", name: "Wax", short: "Wax", types: ["Wax"], band: "#E39B2D", bandFg: "#2B1D0E", tint: "#FCF0DC" },
+  { id: "brows", name: "Brows & Lashes", short: "Brows & Lashes", types: ["Brows & Lashes"], band: "#D2457F", bandFg: "#FFFFFF", tint: "#FBE6EF" },
+  { id: "consult", name: "Consult / Follow-up", short: "Consult", types: ["Consultation", "Follow-up"], band: "#2D74D6", bandFg: "#FFFFFF", tint: "#E3EEFB" },
+  { id: "consult-treat", name: "Consult & Treatment", short: "Consult & Tx", types: ["Consult & Treatment"], band: "#E2604A", bandFg: "#FFFFFF", tint: "#FCE8E3" },
+  { id: "admin", name: "Admin", short: "Admin", types: ["Admin", "Meeting", "Rep meeting", "Lunch", "Personal", "OFF"], band: "#8A9099", bandFg: "#FFFFFF", tint: "#EEF0F2" }
 ];
 /* Back-compat type map: cards no longer fill with these; bands come from TYPE_FAMILIES. */
 BRIZZA.TYPE_COLORS = {
@@ -166,11 +188,25 @@ BRIZZA.CATALOG = [
   { id: "hydrafacial", name: "Hydrafacial", kind: "service", unit: "session", price: 375, cost: null, reorderPoint: null, trackLots: false },
   { id: "chemical-peel", name: "Chemical Peel", kind: "service", unit: "session", price: 425, cost: null, reorderPoint: 2, trackLots: true, trackOpenVial: false },
   { id: "microneedling", name: "Microneedling", kind: "service", unit: "session", price: 550, cost: null, reorderPoint: null, trackLots: false },
+  { id: "dermaplaning", name: "Dermaplaning", kind: "service", unit: "session", price: 125, cost: null, reorderPoint: null, trackLots: false },
+  { id: "microdermabrasion", name: "Microdermabrasion", kind: "service", unit: "session", price: 150, cost: null, reorderPoint: null, trackLots: false },
+  { id: "led", name: "LED Light Therapy", kind: "service", unit: "session", price: 75, cost: null, reorderPoint: null, trackLots: false },
+  { id: "brow-lamination", name: "Brow lamination", kind: "service", unit: "session", price: 95, cost: null, reorderPoint: null, trackLots: false },
+  { id: "brow-tint", name: "Brow tinting", kind: "service", unit: "session", price: 30, cost: null, reorderPoint: null, trackLots: false },
+  { id: "lash-lift", name: "Lash lift", kind: "service", unit: "session", price: 95, cost: null, reorderPoint: null, trackLots: false },
+  { id: "lash-tint", name: "Lash tint", kind: "service", unit: "session", price: 35, cost: null, reorderPoint: null, trackLots: false },
+  { id: "lash-lift-tint", name: "Lash lift & tint", kind: "service", unit: "session", price: 120, cost: null, reorderPoint: null, trackLots: false },
+  { id: "consult-treatment", name: "Consult & Treatment deposit", kind: "service", unit: "visit", price: 50, cost: null, reorderPoint: null, trackLots: false },
   { id: "eyebrow-wax", name: "Eyebrow Wax", kind: "service", unit: "session", price: 55, cost: null, reorderPoint: null, trackLots: false },
   { id: "lip-wax", name: "Lip Wax", kind: "service", unit: "session", price: 25, cost: null, reorderPoint: null, trackLots: false },
   { id: "face-wax", name: "Face Wax", kind: "service", unit: "session", price: 85, cost: null, reorderPoint: null, trackLots: false },
-  { id: "membership-bank", name: "Treatment Bank", kind: "membership", unit: "month", price: 150, cost: null, reorderPoint: null, trackLots: false },
-  { id: "membership-skin", name: "Skin plan", kind: "membership", unit: "month", price: 225, cost: null, reorderPoint: null, trackLots: false },
+  /* v35 packages (sample prices) */
+  { id: "pkg-atelier-100", name: "Atelier 100 · Neuromodulator Reserve", kind: "package", unit: "package", price: 1850, listValue: 2100, cost: null, reorderPoint: null, trackLots: false, note: "100 units of Botox, used across visits within 12 months." },
+  { id: "pkg-lumiere", name: "Lumière Glow Ritual", kind: "package", unit: "package", price: 1195, listValue: 1310, cost: null, reorderPoint: null, trackLots: false, note: "3 Hydrafacials plus SkinCeuticals C E Ferulic for home care." },
+  { id: "pkg-sculpt-duo", name: "Sculpt & Refine Duo", kind: "package", unit: "package", price: 1650, listValue: 1800, cost: null, reorderPoint: null, trackLots: false, note: "2 syringes of Juvederm 1.0 cc, placed in one or two visits." },
+  { id: "pkg-renewal", name: "Renewal Collagen Series", kind: "package", unit: "package", price: 1450, listValue: 1696, cost: null, reorderPoint: null, trackLots: false, note: "3 Microneedling sessions plus EltaMD UV Clear SPF 46." },
+  { id: "membership-bank", name: "Treatment Bank", kind: "membership", unit: "month", price: 150, cost: null, reorderPoint: null, trackLots: false, note: "Monthly dues bank toward any treatment." },
+  { id: "membership-skin", name: "Skin plan", kind: "membership", unit: "month", price: 225, cost: null, reorderPoint: null, trackLots: false, note: "One monthly facial plus member pricing on skin care." },
   { id: "retail-ce-ferulic", name: "SkinCeuticals C E Ferulic 30 ml", kind: "retail", unit: "bottle", price: 185, cost: null, reorderPoint: 2, trackLots: false },
   { id: "retail-triple-lipid", name: "SkinCeuticals Triple Lipid Restore 2:4:2", kind: "retail", unit: "bottle", price: 155, cost: null, reorderPoint: 2, trackLots: false },
   { id: "retail-spf", name: "SkinCeuticals Physical Fusion UV Defense SPF 50", kind: "retail", unit: "bottle", price: 45, cost: null, reorderPoint: 2, trackLots: false },
@@ -182,7 +218,7 @@ BRIZZA.QUOTE_TEMPLATES = [
   {
     id: "injector-quote",
     name: "Injector quote",
-    role: "RN / NP Injector",
+    role: "NP Injector",
     wording: "This injector quote outlines the recommended neuromodulator or filler plan for this visit. Treatment areas and unit or syringe counts are confirmed at the appointment.",
     recommendedPlan: "A personalized injectable plan will be confirmed at the visit.",
     treatmentArea: "",
@@ -220,7 +256,7 @@ BRIZZA.QUOTE_TEMPLATES = [
 BRIZZA.ADJUST_REASONS = ["Waste", "Expired", "Damaged", "Count correction", "Return to vendor", "Other"];
 BRIZZA.DOC_CATEGORIES = ["Patient Intake", "Consent", "Payment", "Quotes"];
 BRIZZA.NOTE_STATUSES = ["Draft", "Ready for review", "Finalized", "Amended"];
-BRIZZA.INVENTORY_ROLES = ["MD / Clinic Owner", "Clinic Manager"];
+BRIZZA.INVENTORY_ROLES = ["MD / Admin", "Clinic Manager"];
 BRIZZA.VENDORS = ["Allergan (sample vendor)", "SkinMedica (sample vendor)", "Clinic supply (sample)"];
 
 BRIZZA.POS_LINE_KINDS = ["service", "product", "membership", "package", "prepayment", "quote"];
@@ -238,13 +274,11 @@ BRIZZA.SCHEDULE_ONLY_STATUSES = ["Scheduled", "Confirmed", "Checked in", "No-sho
 BRIZZA.ROOMING_BOARD_STATUSES = ["Checked in", "Ready for clinical", "With clinical", "Ready for provider", "With provider", "Ready for checkout", "Checked out"];
 /* Patient flow columns use official visit statuses (Nicole, Ops Q13). Architect had modeled separate rooming-step labels; see Round 16 conflicts. */
 BRIZZA.ROOMING_FLOW_BUCKETS = [
-  { id: "checked-in", label: "Checked in", statuses: ["Checked in"] },
-  { id: "ready-clinical", label: "Ready for clinical", statuses: ["Ready for clinical"] },
+  { id: "arrived", label: "Checked in · Ready for clinical", statuses: ["Checked in", "Ready for clinical"] },
   { id: "with-clinical", label: "With clinical", statuses: ["With clinical"] },
   { id: "ready-provider", label: "Ready for provider", statuses: ["Ready for provider"] },
   { id: "with-provider", label: "With provider", statuses: ["With provider"] },
-  { id: "ready-checkout", label: "Ready for checkout", statuses: ["Ready for checkout"] },
-  { id: "checked-out", label: "Checked out", statuses: ["Checked out"] }
+  { id: "checkout", label: "Ready for checkout · Checked out", statuses: ["Ready for checkout", "Checked out"] }
 ];
 BRIZZA.STATUS_DOTS = {
   "Scheduled": "#6F6F6F",
@@ -268,8 +302,8 @@ BRIZZA.invoiceStatuses = ["Draft", "Issued", "Partially Paid", "Paid", "Overdue"
 BRIZZA.BOOKING_TIMES = ["10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30"];
 /* Treatment rooms are Suites only (BRIZZA.SUITES). The old Room 1–3 field was removed. */
 BRIZZA.STAFF = [
-  { id: "rossi", short: "Rossi", name: "Dr. Valentina A. Rossi, MD", role: "MD / Clinic Owner", title: "Owner", credential: "MD", isProvider: true, isMd: true },
-  { id: "costa", short: "Costa", name: "Alessia Costa, NP", role: "RN / NP Injector", title: "Injector", credential: "NP", isProvider: true },
+  { id: "rossi", short: "Rossi", name: "Dr. Valentina A. Rossi, MD", role: "MD / Admin", title: "Owner", credential: "MD", isProvider: true, isMd: true },
+  { id: "costa", short: "Costa", name: "Alessia Costa, NP", role: "NP Injector", title: "Injector", credential: "NP", isProvider: true },
   { id: "hayes", short: "Hayes", name: "Stella Hayes, LE", role: "Aesthetician", title: "Aesthetician", credential: "LE", isProvider: true },
   { id: "lily", short: "Morgan", name: "Lily Morgan", role: "Clinic Manager", title: "Clinic Manager", isProvider: false },
   { id: "blair", short: "Brooks", name: "Blair Brooks", role: "Marketing Specialist", title: "Marketing", isProvider: false },
@@ -314,10 +348,10 @@ BRIZZA.PROVIDERS = BRIZZA.STAFF.filter(function (s) { return s.isProvider; }).ma
 
 
 BRIZZA.ROLES = [
-  "MD / Clinic Owner",
+  "MD / Admin",
   "Clinic Manager",
   "Clinical Coordinator",
-  "RN / NP Injector",
+  "NP Injector",
   "Aesthetician",
   "Medical Assistant",
   "Marketing Specialist"
@@ -338,9 +372,9 @@ BRIZZA.BLOCK_REASONS = ["Meeting", "Rep meeting", "Lunch", "Personal", "OFF"];
 BRIZZA.CLINIC_TIMES = ["10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30","18:00"];
 
 /* Config list for new-patient visits. Add options here (see README). */
-BRIZZA.consultingFor = ["Toxins", "Fillers", "Dissolve", "Facial", "Wax", "Microneedling"];
+BRIZZA.consultingFor = ["Toxins", "Fillers", "Dissolve", "Facial", "Wax", "Microneedling", "Brows & Lashes", "Chemical Peel"];
 
-BRIZZA.CLINICAL_NOTE_ROLES = ["RN / NP Injector", "Aesthetician"];
+BRIZZA.CLINICAL_NOTE_ROLES = ["NP Injector", "Aesthetician"];
 
 BRIZZA.SUITES = [
   { id: "SUITE-1", name: "Suite 1", service: "Aesthetics" },
@@ -349,7 +383,7 @@ BRIZZA.SUITES = [
 ];
 
 /* Availability templates (in-memory). Color defaults to a white/cream card. */
-BRIZZA.AVAILABILITY_ROLES = ["MD / Clinic Owner", "Clinic Manager"];
+BRIZZA.AVAILABILITY_ROLES = ["MD / Admin", "Clinic Manager"];
 BRIZZA.availabilityTemplates = [
   { id: "AVT-1001", provider: "Dr. Valentina A. Rossi, MD", color: "#FFFCF6", startDate: "2026-11-02", endDate: null, everyNWeeks: 1, days: [1, 2, 3, 4, 5],
     blocks: [
@@ -433,6 +467,158 @@ BRIZZA.NOTE_TEMPLATES = [
       ]}
     ]}
 ];
+
+/* v35 note types (EMA / ModMed used as inspiration only): Consultation, Cosmetic Procedure (NP Injector),
+   Aesthetic Treatment (Aesthetician), Follow Up / Concern, Microneedling (NP Injector + Aesthetician).
+   Mostly multi-select checkboxes; sections spawn from the chief concern / procedure picks (showIf "has").
+   The six older templates stay for existing notes but are hidden from new notes. */
+(function () {
+  const cg = function (id, label, options, req, extra) { return Object.assign({ id: id, label: label, type: "checkbox-group", options: options, required: !!req }, extra || {}); };
+  const sel = function (id, label, options, req, extra) { return Object.assign({ id: id, label: label, type: "select", options: options, required: !!req }, extra || {}); };
+  const rad = function (id, label, options, req, extra) { return Object.assign({ id: id, label: label, type: "radio", options: options, required: !!req }, extra || {}); };
+  const txt = function (id, label, req, extra) { return Object.assign({ id: id, label: label, type: "text", required: !!req }, extra || {}); };
+  const area = function (id, label, req, extra) { return Object.assign({ id: id, label: label, type: "textarea", required: !!req }, extra || {}); };
+  const chk = function (id, label, req, extra) { return Object.assign({ id: id, label: label, type: "checkbox", required: !!req }, extra || {}); };
+  const num = function (id, label, unit, req, extra) { return Object.assign({ id: id, label: label, type: "number", unit: unit || "", required: !!req }, extra || {}); };
+  const SCREEN = ["None of these", "Pregnant or breastfeeding", "Active infection or cold sore at site", "Isotretinoin in last 6 months", "Autoimmune or neuromuscular condition", "Blood thinners / NSAIDs", "Keloid history", "Recent dental work or vaccine (2 weeks)"];
+  const map = { id: "bodyMap", type: "facemap", label: "Body Map", width: "full" };
+  BRIZZA.NOTE_TEMPLATES.forEach(function (t) { t.legacy = true; });
+  BRIZZA.NOTE_TEMPLATES = BRIZZA.NOTE_TEMPLATES.concat([
+    { id: "consultation", name: "Consultation", source: "v35 note type (EMA-inspired, sample).", roles: ["NP Injector", "Aesthetician"],
+      sections: [
+        { id: "concern", title: "Chief concern", fields: [
+          cg("chiefConcerns", "Chief concern (pick all that apply)", ["Fine lines & wrinkles", "Volume loss", "Lip enhancement", "Under-eye", "Jawline & chin", "Skin texture & tone", "Acne / acne scarring", "Pigmentation", "Redness", "Unwanted hair", "Brows & lashes", "Other"], true),
+          txt("concernWords", "In the patient's words", false),
+          cg("goals", "Goals", ["Natural refresh", "Prevention", "Correction", "Maintenance", "Event coming up"], false),
+          cg("screening", "Screening", SCREEN, true)
+        ]},
+        { id: "wrinkles", title: "Lines & wrinkles", showIf: { field: "chiefConcerns", has: ["Fine lines & wrinkles"] }, fields: [
+          cg("lineAreas", "Areas", ["Forehead", "Glabella", "Crow's feet", "Bunny lines", "Perioral", "Neck bands", "Masseter / jaw"], true),
+          rad("lineType", "Lines are", ["Dynamic", "Static", "Both"], false),
+          sel("priorToxin", "Prior neurotoxin", ["Never", "Within 3 months", "3–6 months ago", "Over 6 months ago"], false)
+        ]},
+        { id: "volume", title: "Volume & lips", showIf: { field: "chiefConcerns", has: ["Volume loss", "Lip enhancement", "Under-eye", "Jawline & chin"] }, fields: [
+          cg("volumeAreas", "Areas", ["Lips", "Cheeks", "Temples", "Under-eye", "Nasolabial folds", "Marionette lines", "Chin", "Jawline"], true),
+          sel("priorFiller", "Prior filler", ["Never", "Hyaluronic acid filler", "Other filler", "Not sure"], false)
+        ]},
+        { id: "skin", title: "Skin", showIf: { field: "chiefConcerns", has: ["Skin texture & tone", "Acne / acne scarring", "Pigmentation", "Redness"] }, fields: [
+          sel("fitz", "Fitzpatrick", ["I", "II", "III", "IV", "V", "VI"], true),
+          cg("skinType", "Skin type", ["Normal", "Dry", "Oily", "Combination", "Sensitive"], false),
+          cg("routine", "Current routine", ["Daily SPF", "Retinoid", "Vitamin C", "Exfoliating acids", "None"], false)
+        ]},
+        { id: "hairbrow", title: "Hair, brows & lashes", showIf: { field: "chiefConcerns", has: ["Unwanted hair", "Brows & lashes"] }, fields: [
+          cg("hairAreas", "Areas", ["Brows", "Lashes", "Lip", "Chin", "Face", "Underarms"], true)
+        ]},
+        { id: "plan", title: "Plan", fields: [
+          cg("recommended", "Recommended", ["Neurotoxin", "Dermal filler", "Dissolve", "Microneedling", "Chemical peel", "Hydrafacial", "Facial", "Dermaplaning", "LED light therapy", "Wax", "Brow lamination", "Lash lift & tint", "Skincare"], true),
+          cg("planDone", "Done today", ["Risks, benefits and alternatives discussed", "Quote given", "Photos taken", "Same-day treatment booked"], false),
+          sel("followUp", "Follow up", ["As needed", "2 weeks", "4 weeks", "3 months"], false),
+          area("planNotes", "Notes", false)
+        ]}
+      ]},
+    { id: "cos-procedure", name: "Cosmetic Procedure", source: "v35 note type (EMA-inspired, sample).", roles: ["NP Injector"], hasProducts: "injectables",
+      sections: [
+        { id: "pre", title: "Pre-procedure", fields: [
+          cg("procedures", "Procedure (pick all done)", ["Neurotoxin", "Dermal filler", "Dissolve"], true),
+          cg("screening", "Screening", SCREEN, true),
+          { id: "consent", label: "Consent", type: "consent-attach", required: true },
+          cg("prep", "Prep", ["Photos taken", "Makeup removed", "Cleansed with antiseptic", "Topical numbing", "Ice"], false)
+        ]},
+        { id: "map", title: "Body Map", fields: [map] },
+        { id: "toxin", title: "Neurotoxin", showIf: { field: "procedures", has: ["Neurotoxin"] }, fields: [
+          txt("toxinLot", "Lot number", true),
+          sel("dilution", "Dilution", ["2.5 mL / 100 U", "2 mL / 100 U", "1 mL / 50 U", "Other"], false),
+          cg("toxinTechnique", "Technique", ["Intramuscular", "Intradermal", "Superficial", "Microdroplet"], false)
+        ]},
+        { id: "filler", title: "Filler", showIf: { field: "procedures", has: ["Dermal filler"] }, fields: [
+          txt("fillerLot", "Lot number(s)", true),
+          cg("fillerTechnique", "Technique", ["Needle", "Cannula", "Linear threading", "Serial puncture", "Fanning", "Bolus"], false),
+          chk("aspirated", "Aspiration / slow low-pressure injection observed", false)
+        ]},
+        { id: "dissolve", title: "Dissolve", showIf: { field: "procedures", has: ["Dissolve"] }, fields: [
+          cg("dissolveAreas", "Areas", ["Lips", "Undereye", "Cheeks", "Facial folds", "Body", "Other"], true),
+          sel("patchTest", "Patch test", ["Done, negative", "Not done", "Not needed"], false)
+        ]},
+        { id: "post", title: "Post-procedure", fields: [
+          rad("tolerance", "Tolerance", ["Well tolerated", "Mild discomfort", "Other"], true),
+          cg("reaction", "Immediate response", ["None", "Erythema", "Edema", "Pinpoint bleeding", "Bruising", "Blanching (treated)"], false),
+          chk("aftercareGiven", "Aftercare given", true),
+          sel("followUp", "Follow up", ["2 weeks", "4 weeks", "12 weeks", "As needed"], false)
+        ]}
+      ]},
+    { id: "aes-treatment", name: "Aesthetic Treatment", source: "v35 note type (EMA-inspired, sample).", roles: ["Aesthetician"], hasProducts: "aesthetics",
+      sections: [
+        { id: "service", title: "Service", fields: [
+          cg("services", "Services", ["Facial", "Hydrafacial", "Mini facial", "Chemical peel", "Dermaplaning", "Microdermabrasion", "LED light therapy", "Wax", "Brow lamination", "Brow tinting", "Lash lift", "Lash tint", "Lash lift & tint"], true),
+          cg("addons", "Add-ons", ["LED", "Dermaplaning", "High frequency", "Extractions", "Eye treatment", "Lip treatment", "Jelly mask"], false),
+          { id: "consent", label: "Consent", type: "consent-attach", required: false }
+        ]},
+        { id: "skin", title: "Skin assessment", showIf: { field: "services", has: ["Facial", "Hydrafacial", "Mini facial", "Chemical peel", "Dermaplaning", "Microdermabrasion", "LED light therapy"] }, fields: [
+          sel("fitz", "Fitzpatrick", ["I", "II", "III", "IV", "V", "VI"], true),
+          cg("skinType", "Skin type", ["Normal", "Dry", "Oily", "Combination", "Sensitive"], false),
+          cg("skinConcerns", "Concerns observed", ["Congestion", "Dehydration", "Fine lines", "Pigmentation", "Redness", "Texture", "Active acne"], false)
+        ]},
+        { id: "peel", title: "Peel", showIf: { field: "services", has: ["Chemical peel"] }, fields: [
+          sel("peelProduct", "Peel", ["Lactic 30%", "Glycolic 30%", "Salicylic 20%", "Jessner's", "TCA 15%"], true),
+          num("layers", "Layers", "", false),
+          sel("frost", "Frost", ["None", "Level 1", "Level 2"], false)
+        ]},
+        { id: "brows", title: "Wax, brows & lashes", showIf: { field: "services", has: ["Wax", "Brow lamination", "Brow tinting", "Lash lift", "Lash tint", "Lash lift & tint"] }, fields: [
+          cg("waxAreas", "Areas", ["Brows", "Lip", "Chin", "Face", "Lashes"], false),
+          sel("tintShade", "Tint shade", ["Light brown", "Medium brown", "Dark brown", "Black", "Not used"], false),
+          chk("patchDone", "Patch test on file", false)
+        ]},
+        { id: "map", title: "Body Map", fields: [map] },
+        { id: "after", title: "Aftercare", fields: [
+          rad("tolerance", "Tolerance", ["Well tolerated", "Mild redness", "Other"], true),
+          chk("aftercareGiven", "Aftercare given", false),
+          cg("homeCare", "Home care recommended", ["Gentle cleanser", "Hydrating serum", "Vitamin C", "Daily SPF 50", "Barrier cream"], false),
+          sel("rebook", "Rebook", ["2 weeks", "4 weeks", "6 weeks", "As needed"], false)
+        ]}
+      ]},
+    { id: "followup-concern", name: "Follow Up / Concern", source: "v35 note type (EMA-inspired, sample).", roles: ["NP Injector", "Aesthetician"],
+      sections: [
+        { id: "reason", title: "Reason", fields: [
+          cg("fuReason", "Reason", ["Routine follow-up", "Touch-up", "Results check", "Concern after treatment"], true),
+          cg("fuTreatment", "Treatment followed up", ["Neurotoxin", "Dermal filler", "Dissolve", "Microneedling", "Chemical peel", "Facial", "Wax / brows / lashes"], true),
+          sel("daysSince", "Time since treatment", ["Under 1 week", "1–2 weeks", "2–4 weeks", "Over 4 weeks"], false)
+        ]},
+        { id: "concern", title: "Concern", showIf: { field: "fuReason", has: ["Concern after treatment"] }, fields: [
+          cg("symptoms", "Findings", ["Asymmetry", "Bruising", "Swelling", "Lump / nodule", "Redness", "Pain", "Heaviness / ptosis", "Breakout", "Other"], true),
+          rad("severity", "Severity", ["Mild", "Moderate", "Severe"], true),
+          cg("redFlags", "Red flags (escalate to MD / Admin)", ["None", "Blanching or mottling", "Vision change", "Severe pain", "Fever"], true)
+        ]},
+        { id: "results", title: "Results", fields: [
+          rad("satisfaction", "Patient satisfaction", ["Very happy", "Happy", "Neutral", "Unhappy"], false),
+          sel("touchUp", "Touch-up today", ["No", "Yes"], false),
+          txt("touchUpUnits", "Touch-up product and amount", true, { showIf: { field: "touchUp", equals: "Yes" } })
+        ]},
+        { id: "plan", title: "Plan", fields: [
+          cg("fuPlan", "Plan", ["Reassurance", "Cold compress", "Warm compress", "Touch-up done", "Dissolve booked", "Refer to MD / Admin", "Photos taken", "Follow up scheduled"], true),
+          area("fuNotes", "Notes", false)
+        ]}
+      ]},
+    { id: "microneedling", name: "Microneedling", source: "v35 note type (EMA-inspired, sample).", roles: ["NP Injector", "Aesthetician"], hasProducts: "microneedling",
+      sections: [
+        { id: "treatment", title: "Treatment", fields: [
+          cg("mnAreas", "Areas", ["Face", "Face & Neck", "Neck", "Décolleté", "Acne scars"], true),
+          cg("screening", "Screening", SCREEN, true),
+          { id: "consent", label: "Consent", type: "consent-attach", required: true },
+          sel("depth", "Needle depth", ["0.5 mm", "1.0 mm", "1.5 mm", "2.0 mm", "2.5 mm"], true),
+          num("passes", "Passes", "", false),
+          cg("serum", "Glide / serum", ["Hyaluronic acid", "Growth factor", "Exosomes", "PRP"], false),
+          sel("numbing", "Numbing time", ["None", "15 min", "30 min", "45 min"], false)
+        ]},
+        { id: "map", title: "Body Map", fields: [map] },
+        { id: "after", title: "Aftercare", fields: [
+          cg("endpoint", "Endpoint", ["Even erythema", "Pinpoint bleeding", "Stopped early"], false),
+          rad("tolerance", "Tolerance", ["Well tolerated", "Mild discomfort", "Other"], true),
+          chk("aftercareGiven", "Aftercare given", true),
+          sel("nextSession", "Next session", ["4 weeks", "6 weeks", "As needed"], false)
+        ]}
+      ]}
+  ]);
+})();
 
 
 BRIZZA.NOTE_BUILDER = {
@@ -652,11 +838,11 @@ BRIZZA.seed = function () {
     patients: [
       {id:"BZ0001",name:"Maya Chen",dob:"1989-04-16",sex:"Female",phone:"(212) 555-0184",email:"maya.chen@example.com",status:"Active",
         allergies:["Hyaluronic acid — swelling","Lidocaine — sensitivity noted Nov 10, 2026"],meds:["Cetirizine · as needed"],conditions:["History of cold sores"],pharmacy:"Mercer Street Pharmacy, New York",
-        notes:[{id:"N-1",date:"2026-10-28",type:"Injectables Consult",templateId:"inj-consult",procedurePerformed:"No",provider:"Dr. Valentina A. Rossi, MD",role:"RN / NP Injector",status:"Finalized",locked:true,signedAt:"Oct 28, 2026, 2:40 p.m. ET",
+        notes:[{id:"N-1",date:"2026-10-28",type:"Injectables Consult",templateId:"inj-consult",procedurePerformed:"No",provider:"Dr. Valentina A. Rossi, MD",role:"NP Injector",status:"Finalized",locked:true,signedAt:"Oct 28, 2026, 2:40 p.m. ET",
           text:"Chief concern: Wants time to decide. Areas discussed: Upper face. Recommendations: Review options at a later visit. Consent confirmed: Yes. Questions addressed: Yes.",
           values:{chiefConcern:"Wants time to decide",areasDiscussed:"Upper face",recommendations:"Review options at a later visit",consentConfirmed:"Yes",questionsAddressed:"Yes"},
           historySnapshot:{allergies:["Hyaluronic acid — swelling"],meds:["Cetirizine · as needed"],conditions:["History of cold sores"],consents:{clinical:"Current · signed Oct 28, 2026",marketing:"Not authorized"}}},
-          {id:"N-5",date:"2026-11-18",type:"Injectables Consult",templateId:"inj-consult",appointmentId:"A-6214",procedurePerformed:"No",provider:"Dr. Valentina A. Rossi, MD",role:"RN / NP Injector",status:"Draft",
+          {id:"N-5",date:"2026-11-18",type:"Injectables Consult",templateId:"inj-consult",appointmentId:"A-6214",procedurePerformed:"No",provider:"Dr. Valentina A. Rossi, MD",role:"NP Injector",status:"Draft",
           text:"Visit note is in progress.",values:{}}],
         consents:{clinical:"Current · signed Oct 28, 2026",marketing:"Not authorized",photo:"Authorized · signed Oct 28, 2026"},
         photos:["Clinical baseline · Oct 28, 2026"],documents:["Intake and medical history · Oct 28, 2026"],idOnFile:{type:"New York driver license",collected:"2026-10-28"},
@@ -769,7 +955,7 @@ BRIZZA.seed = function () {
       {id:"Q-1001",patientId:"BZ0001",appointmentId:"A-6203",templateId:"injector-quote",name:"Injector quote",status:"Sent",
         wording:"This injector quote outlines the recommended neuromodulator or filler plan for this visit. Treatment areas and unit or syringe counts are confirmed at the appointment.",
         treatmentArea:"Full face",recommendedPlan:"Full-face toxin plan to be confirmed at the visit.",disclaimer:"This is an estimate. The final price may vary.",
-        depositRequired:false,depositAmount:null,createdBy:"Serena Collins",createdByRole:"RN / NP Injector",
+        depositRequired:false,depositAmount:null,createdBy:"Serena Collins",createdByRole:"NP Injector",
         lines:[{kind:"product",catalogId:"botox",name:"Botox",unit:"unit",unitPrice:21,qty:null,amount:"TBD"},
           {kind:"product",catalogId:"juvederm",name:"Juvederm 1.0 cc",unit:"syringe",unitPrice:900,qty:null,amount:"TBD"},
           {kind:"package",catalogId:"botox",name:"Package or series (optional)",unit:"package",unitPrice:null,qty:null},
@@ -950,10 +1136,10 @@ BRIZZA.DEMO_STEPS = [
 
 /* Role-to-status map (Round 18 item 28). Every role sees the full list; only these values are selectable. */
 BRIZZA.STATUS_PERMISSIONS = {
-  "MD / Clinic Owner": ["*"],
+  "MD / Admin": ["*"],
   "Clinic Manager": ["*"],
   "Clinical Coordinator": ["Scheduled", "Confirmed", "Checked in", "Ready for clinical", "Ready for checkout", "Checked out", "No-show", "Canceled"],
-  "RN / NP Injector": ["Ready for clinical", "With clinical", "Ready for provider", "With provider", "Ready for checkout"],
+  "NP Injector": ["Ready for clinical", "With clinical", "Ready for provider", "With provider", "Ready for checkout"],
   "Aesthetician": ["Ready for clinical", "With clinical", "Ready for provider", "With provider", "Ready for checkout"],
   "Medical Assistant": ["Checked in", "Ready for clinical", "With clinical", "Ready for provider"],
   "Marketing Specialist": []

@@ -21,7 +21,7 @@ This form is your informed consent for dissolving hyaluronic acid filler with hy
 
 ## The procedure and who performs it
 
-Hyaluronidase is a medicine used to break down hyaluronic acid filler that was placed earlier. This appointment type is **Dissolve**. It is performed **only** by the Owner/MD, Dr. Valentina A. Rossi. The Owner/MD obtains your informed consent. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this treatment.
+Hyaluronidase is a medicine used to break down hyaluronic acid filler that was placed earlier. This appointment type is **Dissolve**. It is performed **only** by the Owner/MD, Dr. Valentina Rossi. The Owner/MD obtains your informed consent. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this treatment.
 
 This form may be used for a planned dissolve or for an urgent dissolve if a vascular occlusion (blocked blood flow from filler) is suspected.
 
@@ -163,7 +163,7 @@ If a personal representative signs for the patient:
 
 I am the licensed clinician who discussed this treatment with the patient, answered questions, and obtained this informed consent. I will perform or directly oversee the treatment as the treating provider.
 
-**Treating provider for this service:** Owner/MD only (Dr. Valentina A. Rossi).
+**Treating provider for this service:** Owner/MD only (Dr. Valentina Rossi).
 
 | | |
 | --- | --- |

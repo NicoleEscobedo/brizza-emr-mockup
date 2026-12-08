@@ -26,7 +26,7 @@ A neuromodulator is a prescription medicine injected into selected muscles. It t
 
 The official products in the current clinic catalog are **Botox** and **Jeuveau**. Your provider will tell you which product is planned for you. Other products may be used only if they are later added to the official catalog.
 
-A licensed nurse practitioner in the **NP Injector** role performs this treatment and obtains your informed consent. In limited situations, the Owner/MD, Dr. Valentina A. Rossi, may perform treatment when necessary. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this injection.
+A licensed nurse practitioner in the **NP Injector** role performs this treatment and obtains your informed consent. In limited situations, the Owner/MD, Dr. Valentina Rossi, may perform treatment when necessary. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this injection.
 
 | Planned treatment | |
 | --- | --- |

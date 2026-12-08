@@ -4706,7 +4706,7 @@
     if ((store.patients || []).some(function (p) { return p.id === "BZ0101"; })) return;
     store.patients = store.patients || [];
     store.appointments = store.appointments || [];
-    const rossi = "Dr. Valentina A. Rossi, MD";
+    const rossi = "Dr. Valentina Rossi, MD";
     const costa = "Alessia Costa, NP";
     const hayes = "Stella Hayes, LE";
     const loc = BRIZZA.DEFAULT_LOCATION || "LOC-MANHATTAN";
@@ -7993,7 +7993,7 @@
           const text = ($("#tplSuggest") && $("#tplSuggest").value.trim()) || "";
           if (!text) { toast("Enter a suggestion"); return; }
           store.tasks = store.tasks || [];
-          store.tasks.push({ id: nextId("T-", store.tasks), kind: "template", text: "Template suggestion · " + text, patientId: "", appointmentId: null, owner: "Dr. Valentina A. Rossi, MD", due: todayET(), done: false, createdAt: nowET() });
+          store.tasks.push({ id: nextId("T-", store.tasks), kind: "template", text: "Template suggestion · " + text, patientId: "", appointmentId: null, owner: "Dr. Valentina Rossi, MD", due: todayET(), done: false, createdAt: nowET() });
           closeModal();
           toast("Suggestion sent to the Owner");
           render();
@@ -11927,7 +11927,7 @@
     }).join("");
   }
   const SAMPLE_PROVIDER_KPIS = [
-    { name: "Dr. Valentina A. Rossi, MD", short: "Rossi", util: 78, rebook: 71, ticket: 640, retail: 58, revHr: 512, forecastSvc: 21400, actualSvc: 18950, forecastRetail: 2600, actualRetail: 2210 },
+    { name: "Dr. Valentina Rossi, MD", short: "Rossi", util: 78, rebook: 71, ticket: 640, retail: 58, revHr: 512, forecastSvc: 21400, actualSvc: 18950, forecastRetail: 2600, actualRetail: 2210 },
     { name: "Alessia Costa, NP", short: "Costa", util: 84, rebook: 76, ticket: 585, retail: 44, revHr: 468, forecastSvc: 19800, actualSvc: 20640, forecastRetail: 2100, actualRetail: 1720 },
     { name: "Hayes, LE", short: "Hayes", util: 69, rebook: 63, ticket: 245, retail: 71, revHr: 196, forecastSvc: 9600, actualSvc: 8820, forecastRetail: 3200, actualRetail: 3460 }
   ];

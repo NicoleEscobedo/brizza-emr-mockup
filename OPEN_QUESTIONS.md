@@ -4,7 +4,7 @@ Items below are **not invented answers**. In the UI they appear as a labeled **O
 
 ## Answered in Round 9
 
-- **Staff roster.** Dr. Valentina A. Rossi, MD (Owner) is the only MD; Alessia Costa, NP (injector); Stella Hayes, LE (aesthetician); Lily Morgan (Clinic Manager); Blair Brooks (Marketing); Serena Collins (Clinical Coordinator).
+- **Staff roster.** Dr. Valentina Rossi, MD (Owner) is the only MD; Alessia Costa, NP (injector); Stella Hayes, LE (aesthetician); Lily Morgan (Clinic Manager); Blair Brooks (Marketing); Serena Collins (Clinical Coordinator).
 - **Worklist buckets.** Pending = Scheduled or Confirmed; In progress = Checked in through Ready for checkout; Completed = Checked out; No-show/Canceled = those two statuses.
 - **Unpaid or partial checkout.** Allowed, with an alert. The Clinical Coordinator may also use Left without paying, which moves the amount due to the patient balance and adds a collect-balance task.
 - **Booking outside office hours.** Allowed, with a required reason that is logged. Non-office hours are shaded darker gray.

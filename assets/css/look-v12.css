@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Look switch + v1.2 "Luminous Glass".
+   Everything for v1.2 is scoped under body.look-v12 so Current is untouched.
+   The switch itself is the only element shown in both looks.
+   ========================================================================== */
+
+.look-switch{position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:#ffffffee;border:1px solid #B9C3D1;box-shadow:0 4px 14px #1a243322;font:600 12px/1 Jost,system-ui,sans-serif}
+.look-switch button{border:0;background:transparent;color:#2B3647;padding:7px 12px;border-radius:999px;cursor:pointer;font:inherit}
+.look-switch button.on{background:#1E2A3C;color:#fff}
+.look-switch button:focus-visible{outline:2px solid #5B7FB5;outline-offset:1px}
+@media print{.look-switch{display:none}}
+
+/* ---------- tokens ---------- */
+body.look-v12{
+  --bg:#EDF1F7;--paper:#FAFCFF;--field:#F1F5FA;--ink:#18212F;--muted:#4F5C70;--line:#C9D2DF;
+  --sidebar:#F6F9FD;--sidebar-text:#1E2A3C;--sidebar-muted:#4F5C70;--nav-hover:#E3EAF4;
+  --primary:#1E2A3C;--primary-text:#FFFFFF;--accent:#7E92B0;
+  --good-bg:#DCEBF4;--good-fg:#14263A;--warn-bg:#EAEEF4;--warn-fg:#1E2A3C;--alert-bg:#F6DEE4;--alert-fg:#3A1822;
+  --notice-bg:#E3EAF4;--notice-fg:#18212F;--optional-bg:#FAFCFF;--optional-line:#7E92B0;
+  --shadow:0 10px 34px #3C5A8A1F,0 1px 0 #ffffffcc inset;
+  --clinic-hours:#F2F6FB;--avail:#F6F9FD;--unavail:#E7ECF3;--block-bg:#E1E7F0;--block-fg:#1E2A3C;--block-bar:#7E92B0;
+  --glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.82);--glass-line:rgba(255,255,255,.85);
+  --glow:0 0 0 1px #ffffffaa inset,0 12px 40px #6C8CC026,0 2px 6px #1E2A3C14;
+  background:
+    radial-gradient(900px 520px at 8% -6%,#DCE8FA 0,transparent 62%),
+    radial-gradient(760px 520px at 100% 8%,#E6E9F8 0,transparent 60%),
+    radial-gradient(900px 600px at 55% 112%,#DDEFF3 0,transparent 62%),
+    #EDF1F7;
+  background-attachment:fixed;
+}
+body.look-v12 #app-root,body.look-v12 html{background:transparent}
+html:has(body.look-v12){background:#EDF1F7}
+
+/* ---------- frame ---------- */
+body.look-v12 .side{
+  background:var(--glass-strong);border-right:1px solid var(--glass-line);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);
+  box-shadow:6px 0 30px #6C8CC01A;
+}
+body.look-v12 .side .nav a{color:var(--sidebar-text)}
+body.look-v12 .side .nav a.active{background:linear-gradient(135deg,#FFFFFF,#E3ECF9);box-shadow:0 0 0 1px #C3D0E4 inset,0 4px 16px #6C8CC033;font-weight:650}
+body.look-v12 .nav-label{color:var(--sidebar-muted)}
+body.look-v12 .top{
+  background:var(--glass);border-bottom:1px solid var(--glass-line);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);
+}
+body.look-v12 .clinic-pill{background:#ffffffb8;border:1px solid var(--line);color:var(--ink)}
+
+/* ---------- panels ---------- */
+body.look-v12 .card,body.look-v12[data-theme] .card{
+  background:var(--glass);border:1px solid var(--glass-line);border-top:1px solid #fff;
+  border-radius:16px;box-shadow:var(--glow);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+}
+body.look-v12 .cardhead{border-bottom:1px solid #D3DBE7}
+body.look-v12 .modal-back{background:#2A3A5522;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.look-v12 .modal{
+  background:var(--glass-strong);border:1px solid #fff;border-radius:18px;box-shadow:0 24px 70px #1E2A3C33,0 0 0 1px #ffffffaa inset;
+  -webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);
+}
+body.look-v12 .tabs{border-bottom-color:#D3DBE7}
+body.look-v12 .tab.active{border-color:#4E78B8;color:var(--ink)}
+
+/* ---------- controls ---------- */
+body.look-v12 .btn{background:#ffffffcc;border-color:#BFCADA;color:var(--ink);box-shadow:0 1px 2px #1E2A3C12}
+body.look-v12 .btn:hover{background:#fff;box-shadow:0 4px 14px #6C8CC033}
+body.look-v12 .btn.primary{background:linear-gradient(180deg,#2C3B54,#1E2A3C);border-color:#1E2A3C;color:#fff;box-shadow:0 6px 18px #1E2A3C40,0 0 0 1px #ffffff22 inset}
+body.look-v12 .btn.primary:hover{box-shadow:0 8px 24px #4E78B866}
+body.look-v12 .btn:focus-visible,body.look-v12 a:focus-visible,body.look-v12 input:focus-visible,body.look-v12 select:focus-visible,body.look-v12 textarea:focus-visible{outline:2px solid #4E78B8;outline-offset:2px}
+body.look-v12 input,body.look-v12 select,body.look-v12 textarea{background:#ffffffd9;border-color:#BFCADA;color:var(--ink)}
+body.look-v12 .badge{background:#E8EEF6;color:var(--ink)}
+body.look-v12 .badge.good{background:var(--good-bg);color:var(--good-fg)}
+body.look-v12 .badge.warn{background:var(--warn-bg);color:var(--warn-fg)}
+body.look-v12 .badge.alert{background:var(--alert-bg);color:var(--alert-fg)}
+body.look-v12 a{color:#24508F}
+body.look-v12 .side a,body.look-v12 .btn,body.look-v12 .tab,body.look-v12 .appt-card a{color:inherit}
+body.look-v12 .btn.primary{color:#fff}
+body.look-v12 .tab{color:var(--muted)}
+body.look-v12 .tab.active{color:var(--ink)}
+body.look-v12 .skip{color:#fff}
+
+/* ---------- appointment cards stay white with a left color line, now glassy ---------- */
+body.look-v12 .appt-card,body.look-v12 .cal-event,body.look-v12 .myday-card{box-shadow:0 6px 20px #6C8CC022}
+
+/* ---------- AI summary and smart alerts (v1.2 only, sample) ---------- */
+.lg-sample{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#E3EAF4;color:#1E2A3C;font-size:11px;font-weight:650;letter-spacing:.03em;border:1px solid #C3D0E4;white-space:nowrap}
+.lg-ai{position:relative;border:1px solid #fff}
+body.look-v12 .lg-ai{background:linear-gradient(160deg,#ffffffd9,#E7EFFBb3);box-shadow:var(--glow),0 0 40px #8FB1E826}
+body.look-v12 .lg-ai::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#8FB1E8,#C8D4F0,#9AD3E0)}
+.lg-ai .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lg-ai-text{margin:0 0 12px;color:var(--ink);line-height:1.55}
+.lg-alerts{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.lg-alert{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:12px;background:#ffffffb8;border:1px solid #D3DBE7;color:var(--ink);font-size:13.5px}
+.lg-alert .lg-dot{flex:0 0 9px;height:9px;margin-top:5px;border-radius:50%;background:#7E92B0;box-shadow:0 0 0 3px #7E92B02E}
+.lg-alert.alert .lg-dot{background:#C2415B;box-shadow:0 0 0 3px #C2415B2E}
+.lg-alert.warn .lg-dot{background:#B8892F;box-shadow:0 0 0 3px #B8892F2E}
+.lg-alert.info .lg-dot{background:#4E78B8;box-shadow:0 0 0 3px #4E78B82E}
+.lg-plan-card{margin-top:16px}
+.lg-plan-card .cardhead{display:flex;align-items:center;justify-content:space-between;border-bottom:0}
+/* shown only in v1.2 */
+body:not(.look-v12) [data-lg-inject]{display:none !important}
+
+/* ---------- voice notes (v1.2 only, sample) ---------- */
+.lg-mic{display:inline-flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}
+.lg-voice{position:sticky;top:-14px;z-index:4;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(160deg,#ffffffe8,#E3ECFAcc);border:1px solid #fff;box-shadow:0 10px 30px #4E78B833,0 0 0 1px #C3D0E4 inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.lg-voice-row{display:flex;align-items:center;gap:12px}
+.lg-voice-state{color:var(--ink);font-size:13px;min-width:92px}
+.lg-rec{width:11px;height:11px;border-radius:50%;background:#C2415B;box-shadow:0 0 0 0 #C2415B66;animation:lgPulse 1.3s ease-out infinite}
+.lg-voice.done .lg-rec{background:#4E78B8;animation:none}
+.lg-wave{flex:1;display:flex;align-items:center;gap:3px;height:34px}
+.lg-wave i{flex:1;max-width:5px;min-width:2px;height:var(--h);border-radius:3px;background:linear-gradient(180deg,#8FB1E8,#4E78B8);animation:lgWave .9s ease-in-out var(--d) infinite alternate;transform-origin:center}
+.lg-voice.done .lg-wave i{animation:none;height:14%;background:#C3D0E4}
+.lg-voice-time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.lg-transcript{margin:8px 0 6px;color:var(--ink);font-size:13.5px;line-height:1.5;min-height:20px}
+@keyframes lgWave{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes lgPulse{70%{box-shadow:0 0 0 9px #C2415B00}100%{box-shadow:0 0 0 0 #C2415B00}}
+@media (prefers-reduced-motion:reduce){.lg-wave i,.lg-rec{animation:none}}
+
+/* ---------- surgical planning body map ---------- */
+.lg-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#2A3A5533;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lg-overlay-card{width:min(860px,calc(100vw - 48px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;border-radius:20px;background:linear-gradient(160deg,#ffffffe6,#E9F0FBd9);border:1px solid #fff;box-shadow:0 30px 90px #1E2A3C44,0 0 0 1px #ffffffaa inset;color:var(--ink,#18212F);overflow:hidden;font:14.4px/1.45 Jost,system-ui,sans-serif}
+.lg-ov-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #D3DBE7}
+.lg-ov-head h2{margin:0;font:600 24px/1.1 "Cormorant Garamond",Georgia,serif;margin-right:auto}
+.lg-ov-body{display:grid;grid-template-columns:1fr 260px;gap:20px;padding:18px 20px;min-height:0;overflow:auto}
+.lg-stage{position:relative;height:470px;perspective:1100px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:radial-gradient(ellipse at 50% 38%,#ffffff 0,#E4ECF8 58%,#D5E0F1 100%);box-shadow:inset 0 0 0 1px #fff,inset 0 -30px 60px #A9BEDD40;--tx:0deg}
+.lg-floor{position:absolute;left:50%;bottom:20px;width:200px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#6C8CC055 0,transparent 70%)}
+.lg-turn{position:relative;width:230px;height:430px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1);rotate:x var(--tx)}
+.lg-fig{position:absolute;inset:0;width:100%;height:100%;overflow:visible;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 18px 18px #4E6A9A44)}
+.lg-fig-back{transform:rotateY(180deg)}
+.lg-region{stroke:#8DA0BD;stroke-width:1.2;cursor:pointer;transition:filter .2s,stroke .2s}
+.lg-region:hover,.lg-region:focus-visible{stroke:#4E78B8;stroke-width:2;filter:drop-shadow(0 0 7px #7FA6E6);outline:none}
+.lg-region.marked{stroke:#2D5FA8;stroke-width:2;filter:drop-shadow(0 0 8px #6E9CE6)}
+.lg-pin{pointer-events:none}
+.lg-pin circle{fill:#1E2A3C;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 6px #8FB1E8)}
+.lg-pin text{fill:#fff;font:700 10px Jost,sans-serif;text-anchor:middle}
+.lg-side{display:flex;flex-direction:column;gap:12px}
+.lg-side h3{margin:6px 0 0;font:600 20px/1.1 "Cormorant Garamond",Georgia,serif}
+.lg-views{display:flex;gap:6px}
+.lg-views button{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #BFCADA;background:#ffffffcc;color:#18212F;font:600 13px Jost,sans-serif;cursor:pointer}
+.lg-views button.on{background:#1E2A3C;color:#fff;border-color:#1E2A3C}
+.lg-rot{display:grid;gap:6px;font-weight:600;color:#18212F}
+.lg-rot input{width:100%;accent-color:#2D5FA8}
+.lg-sites{margin:0;padding:0 0 0 20px;display:grid;gap:5px;color:#18212F}
+.lg-sites .empty{list-style:none;margin-left:-20px;color:#4F5C70}
+.lg-overlay .btn{border:1px solid #BFCADA;background:#ffffffcc;color:#18212F;padding:7px 11px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
+@media (prefers-reduced-motion:reduce){.lg-turn{transition:none}}
+
+/* ---------- v1.2: look-lock card (white, one left color line, no top band) ---------- */
+body.look-v12 .jewel-card{--card-ivory:#ffffffd9;background:transparent;border:0;box-shadow:none}
+body.look-v12 .jewel-band{display:none}
+body.look-v12 .jewel-body,body.look-v12 .cal-event.jewel-card .jewel-body,body.look-v12 .appt-card.jewel-card .jewel-body{
+  background:#ffffffd9;margin-top:0;border:1px solid #D3DBE7;border-left:4px solid color-mix(in srgb,var(--type-band,#B7C9E8) 58%,#fff);border-radius:12px;color:var(--ink);
+  box-shadow:0 6px 18px #6C8CC022;
+}
+body.look-v12 .jewel-card.is-canceled .jewel-body{border-left-style:solid;border-left-color:color-mix(in srgb,var(--type-band,#B7C9E8) 58%,#fff);opacity:.7}
+body.look-v12 .appt-card[data-type],body.look-v12 .cal-event[data-type],body.look-v12 .wl-row[data-type],body.look-v12 .appt-card,body.look-v12 .cal-event,body.look-v12 .wl-row{
+  background:#ffffffd9;color:var(--ink);border-color:#D3DBE7;border-left-color:color-mix(in srgb,var(--type-band,#B7C9E8) 58%,#fff);border-radius:12px;box-shadow:0 6px 18px #6C8CC022;
+}
+body.look-v12 .type-chip,body.look-v12 .type-family-chip{background:#ffffffd9;color:var(--ink)}
+body.look-v12 .note-preview,body.look-v12 .note-hx,body.look-v12 .ledger-credit,body.look-v12 .hist-item,body.look-v12 .pos-catalog-pane,body.look-v12 .pos-cart-pane,body.look-v12 .tpl-field-card{background:#ffffffb8;border-color:#D3DBE7}
+body.look-v12 .lg-ai,body.look-v12 .lg-plan-card{margin-bottom:16px}
+
+/* ---------- v1.2: replace remaining hard-coded warm colors with the cool palette ---------- */
+body.look-v12{--card-ivory:#ffffffd9;--card-ink:#18212F}
+body.look-v12 .md-rail-item{background:#ffffffd9;border-color:#D3DBE7;border-left:4px solid color-mix(in srgb,var(--type-band,#B7C9E8) 58%,#fff);border-radius:12px;box-shadow:0 4px 14px #6C8CC01F}
+body.look-v12 .md-rail-item:hover{background:#fff;box-shadow:0 8px 22px #6C8CC033}
+body.look-v12 .md-rail-item.is-on{box-shadow:0 0 0 2px #4E78B8 inset,0 8px 22px #6C8CC033}
+body.look-v12 .month-chip,body.look-v12 .suite-card .jewel-card{background:#ffffffd9;border-left-color:color-mix(in srgb,var(--type-band,#B7C9E8) 58%,#fff)}
+body.look-v12 .loc-chip.active,body.look-v12 .prov-chip.active{background:#1E2A3C;color:#fff;border-color:#1E2A3C}
+body.look-v12 .status-pill.is-tint,body.look-v12 .alert-pill,body.look-v12 .note-status-chip,body.look-v12 .cal-link-tag,body.look-v12 .cal-noroom,body.look-v12 .staff-ava{color:var(--ink)}
+body.look-v12 .note-status-chip,body.look-v12 .cal-link-tag,body.look-v12 .cal-noroom{background:#E8EEF6}
+body.look-v12 .cal-slot.cal-lunch{background:#E1E7F0;color:var(--ink)}
+body.look-v12 .photo-thumb,body.look-v12 .quote-pipe-step{background:#F1F5FA;color:#3B4759}
+body.look-v12 .md-cues,body.look-v12 .quote-pipe-step .k{color:#3B4759}
+body.look-v12 .jewel-band-note{display:none}
+body.look-v12 .note-tab.is-active,body.look-v12 .btn-icon{background:#ffffffe6;color:var(--ink)}
+
+/* ==========================================================================
+   Surgery: coral-magenta, Providers tab, OR board (v1.2 only)
+   ========================================================================== */
+body.look-v12{--surg:#C42A66;--surg-2:#E2477F;--surg-tint:#FCE7EF;--surg-ink:#5A0F2E}
+.lg-surg-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#E2477F,#C42A66);color:#fff;font:700 11px/1.2 Jost,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 4px 12px #C42A6642;white-space:nowrap}
+.lg-empty{color:#4F5C70}
+.lg-fake{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#E3EAF4;color:#1E2A3C;border:1px solid #C3D0E4;font:700 10px/1.5 Jost,sans-serif;letter-spacing:.06em}
+.lg-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#ffffffd0;border:1px solid #C9D2DF;color:#18212F;font-size:12.5px;text-decoration:none;margin:0 4px 4px 0}
+.lg-chip em{font-style:normal;color:#4F5C70;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+a.lg-chip:hover{background:#fff;box-shadow:0 3px 10px #6C8CC033}
+
+/* Providers */
+.lg-prov-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:6px}
+.lg-prov-card{padding:16px;display:flex;flex-direction:column;gap:12px}
+.lg-prov-card[data-kind=surgeon]{border-top:3px solid #C42A66 !important}
+.lg-prov-top{display:flex;align-items:center;gap:12px}
+.lg-prov-top h2,.lg-prov-top h3{margin:0;font:600 22px/1.15 "Cormorant Garamond",Georgia,serif;color:var(--ink,#18212F)}
+.lg-prov-top .lg-sample{margin-left:auto}
+.lg-prov-sub{color:#4F5C70;font-size:13px}
+.lg-prov-ava{flex:0 0 42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff,#DDE7F6);color:#1E2A3C;font:700 14px Jost,sans-serif;border:1px solid #C3D0E4;box-shadow:0 4px 12px #6C8CC033}
+.lg-prov-ava.big{flex-basis:56px;height:56px;font-size:18px}
+.lg-dl{display:grid;grid-template-columns:76px 1fr;gap:5px 10px;margin:0;font-size:13.5px}
+.lg-dl dt{color:#4F5C70;font-weight:600}
+.lg-dl dd{margin:0;color:#18212F;overflow-wrap:anywhere}
+.lg-dl-wide{grid-template-columns:104px 1fr}
+.lg-prov-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.lg-prov-links a{padding:5px 11px;border-radius:999px;border:1px solid #C9D2DF;background:#ffffffc8;color:#18212F;text-decoration:none;font-size:12.5px;font-weight:600}
+.lg-prov-links a b{color:#4F5C70;font-weight:700;margin-left:2px}
+.lg-prov-links a.on{background:#1E2A3C;color:#fff;border-color:#1E2A3C}
+.lg-prov-links a.on b{color:#C9D6EA}
+.lg-prov-links a:hover{background:#fff}
+.lg-prov-links a.on:hover{background:#1E2A3C}
+.lg-prov-full{padding:20px 22px;margin-bottom:16px;display:flex;flex-direction:column;gap:16px}
+.lg-prov-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.lg-prov-cols h4{margin:0 0 8px;font:600 19px/1.1 "Cormorant Garamond",Georgia,serif;color:#18212F;border-bottom:1px solid #D3DBE7;padding-bottom:6px}
+body.look-v12 .lg-table th,body.look-v12 .lg-table td{padding:9px 10px;vertical-align:top;border-bottom:1px solid #DDE4EE;text-align:left;color:#18212F}
+body.look-v12 .lg-table thead th{color:#4F5C70;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.lg-table{width:100%;border-collapse:collapse}
+.lg-table a{color:#24508F}
+.lg-table td>div{margin-bottom:4px}
+body.look-v12 .admin-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+body.look-v12 .admin-tabs a{padding:7px 13px;border-radius:999px;background:#ffffffb8;border:1px solid #C9D2DF;color:#18212F;text-decoration:none;font-weight:600;font-size:13px}
+body.look-v12 .admin-tabs a.active{background:#1E2A3C;color:#fff;border-color:#1E2A3C}
+
+/* provider block on notes */
+.lg-provblock{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 0 12px;border-radius:14px;background:linear-gradient(160deg,#ffffffe0,#E7EFFBb8);border:1px solid #fff;box-shadow:0 6px 20px #6C8CC022,0 0 0 1px #C3D0E4 inset}
+.lg-provblock-txt{display:flex;flex-direction:column;min-width:0;flex:1;color:#18212F}
+.lg-provblock-txt span{color:#4F5C70;font-size:12.5px}
+.lg-provblock .btn{white-space:nowrap}
+
+/* surgery on the calendar */
+.lg-surg-strip{margin:10px 0 14px;padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,#ffffffe8,#FCE7EFcc);border:1px solid #fff;box-shadow:0 8px 26px #C42A6624,0 0 0 1px #F0B7CB inset}
+.lg-surg-strip-h{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#5A0F2E}
+.lg-surg-strip-h .btn{margin-left:auto}
+.lg-surg-strip-b{display:flex;flex-wrap:wrap;gap:8px}
+.lg-surg-chip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 12px;border-radius:12px;border:0;background:linear-gradient(135deg,#E2477F,#C42A66);color:#fff;font:500 13px/1.3 Jost,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 16px #C42A6644;max-width:100%}
+.lg-surg-chip b{font-weight:700}
+.lg-surg-chip span{font-size:11.5px;opacity:.95}
+.lg-surg-chip:hover{filter:brightness(1.06);box-shadow:0 8px 22px #C42A6666}
+.lg-surg-chip:focus-visible,.lg-surg-dot:focus-visible,.lg-blk:focus-visible{outline:2px solid #5A0F2E;outline-offset:2px}
+.lg-surg-week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lg-surg-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lg-surg-col>a{font-weight:700;color:#5A0F2E;font-size:12.5px;text-decoration:none}
+.lg-cell-chips{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.lg-surg-dot{display:block;width:100%;text-align:left;padding:2px 7px;border-radius:7px;border:0;background:linear-gradient(135deg,#E2477F,#C42A66);color:#fff;font:600 11px/1.4 Jost,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* OR board */
+.lg-or{display:flex;flex-direction:column;gap:14px;padding:4px 2px}
+.lg-or-head{display:flex;align-items:center;gap:10px}
+.lg-or-head h2{margin:0;font:600 26px/1.1 "Cormorant Garamond",Georgia,serif;color:#18212F}
+.lg-or-place{margin-left:auto;color:#4F5C70;font-weight:600}
+.lg-or-grid{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:linear-gradient(160deg,#ffffffcc,#E9F0FBb0);border:1px solid #fff;box-shadow:0 0 0 1px #C3D0E4 inset,0 10px 30px #6C8CC022}
+.lg-or-hours,.lg-or-row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px}
+.lg-or-hours div{display:grid;grid-template-columns:repeat(9,1fr);color:#4F5C70;font-size:11.5px;font-weight:600}
+.lg-or-row label{font-weight:700;color:#18212F;font-size:13px}
+.lg-or-lane{position:relative;height:58px;border-radius:12px;background:repeating-linear-gradient(90deg,#ffffffb0 0,#ffffffb0 calc(100%/9 - 1px),#D3DBE7 calc(100%/9 - 1px),#D3DBE7 calc(100%/9));border:1px solid #D3DBE7}
+.lg-blk{position:absolute;top:4px;bottom:4px;border:0;border-radius:10px;padding:4px 8px;text-align:left;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:center;font:500 12px/1.25 Jost,sans-serif;white-space:nowrap}
+.lg-blk b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.lg-blk span{overflow:hidden;text-overflow:ellipsis}
+.lg-blk.or{background:linear-gradient(135deg,#E2477F,#C42A66);color:#fff;box-shadow:0 6px 16px #C42A6644}
+.lg-blk.rec{background:#FCE7EF;color:#5A0F2E;box-shadow:0 0 0 1.5px #E2477F inset}
+.lg-or-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lg-or-case{padding:12px 14px;border-radius:14px;background:#ffffffd9;border:1px solid #D3DBE7;border-left:5px solid #C42A66;box-shadow:0 6px 18px #6C8CC022;display:flex;flex-direction:column;gap:8px}
+.lg-or-case header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#18212F}
+.lg-or-case header .btn{margin-left:auto}
+.lg-or-sets{color:#4F5C70;font-size:12.5px}
+
+/* surgical appointment overlay */
+.lg-case{width:min(820px,calc(100vw - 48px))}
+.lg-case-body{padding:16px 20px 20px;overflow:auto}
+.lg-case-body h3{margin:16px 0 6px;font:600 22px/1.1 "Cormorant Garamond",Georgia,serif}
+.lg-case-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
+.lg-case-sum span:first-child{display:block;color:#4F5C70;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.lg-res th{width:210px;color:#4F5C70;font-weight:650;font-size:13px}
+.lg-res select{min-width:250px;padding:6px 8px;border-radius:8px;border:1px solid #BFCADA;background:#ffffffd9;color:#18212F;font:inherit}
+.lg-warn{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;background:#F6DEE4;color:#3A1822;font-size:12px;font-weight:650}
+.lg-sets{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px}
+.lg-sets label{display:flex;gap:6px;align-items:center;font-size:13px}
+.lg-case .lg-ov-head{flex-wrap:wrap}
+
+.lg-prov-card>.btn{align-self:flex-start}
+
+/* ==========================================================================
+   Round 2: surgery color on the app's own cards, OR team group, brown sweep
+   ========================================================================== */
+body.look-v12 .lg-surgery-card.jewel-card > .jewel-body,
+body.look-v12 .lg-surgery-card.jewel-body,
+body.look-v12 .lg-surgery-card.md-rail-item,
+body.look-v12 .lg-surgery-card.month-chip,
+body.look-v12 .lg-surgery-card.appt-card > .jewel-body{
+  border-left:5px solid #C42A66 !important;
+  background:linear-gradient(160deg,#ffffffee,#FCE7EFd9) !important;
+  box-shadow:0 6px 18px #C42A6630;
+}
+body.look-v12 .lg-surgery-card.md-rail-item.is-on{box-shadow:0 0 0 2px #C42A66 inset,0 8px 22px #C42A6633}
+body.look-v12 .lg-surgery-card .jewel-band{display:none}
+.lg-or-hide{display:none !important}
+.lg-orteam{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:6px;padding-left:12px;border-left:1px solid #C9D2DF}
+.lg-orteam-label{font:700 11px Jost,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5A0F2E}
+body.look-v12 .lg-or-chip.active{background:linear-gradient(135deg,#E2477F,#C42A66) !important;color:#fff !important;border-color:#C42A66 !important}
+
+/* brown / tan sweep */
+body.look-v12 .alert-pill{background:#E8EEF6;border-color:#BFCADA;color:#18212F}
+body.look-v12 .checkin-pill.needs{background:#E3EAF4;color:#1E2A3C;border-color:#BFCADA}
+body.look-v12 .cal-pay.unpaid,body.look-v12 .wl-unpaid-mark{background:#E8EEF6;color:#1E2A3C}
+body.look-v12 .form-line.is-miss,body.look-v12 .md-status[data-status="Ready for provider"]{color:#2D4F86}
+body.look-v12 .md-cues em{color:#2D4F86}
+body.look-v12 .kpi-tile.warn::before{background:#4E78B8}
+body.look-v12 .quote-step-arrow{color:#4F5C70}
+body.look-v12 .quote-pipe-step .n{color:#18212F}
+body.look-v12 .note-hx,body.look-v12 section.note-hx{border-color:#D3DBE7}
+body.look-v12 .lg-alert.warn .lg-dot{background:#4E78B8;box-shadow:0 0 0 3px #4E78B82E}
+body.look-v12 .status-pill.is-tint[style*="#815600"]{background:#E3EAF4 !important;color:#1E2A3C !important}
+body.look-v12 #noteHx,body.look-v12 .note-table th,body.look-v12 .note-table td,body.look-v12 .row-menu-list,body.look-v12 .tpl-field-card{border-color:#D3DBE7}
+body.look-v12 .status-steps i{background:#D3DBE7}
+body.look-v12 .alert-banner,body.look-v12 .alert-banner.unpaid,body.look-v12 .inv-alert,body.look-v12 .alert-pill.clinical,body.look-v12 .alert-headline{background:#E8EEF6;border-color:#BFCADA;color:#1E2A3C}
+body.look-v12 .status-pill.is-tint[style*="#7F000F"]{background:#F6E3EA !important;color:#3A1822 !important}

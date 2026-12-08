@@ -26,7 +26,7 @@ This form is **not** consent for dissolving filler. Dissolve is a separate appoi
 
 Dermal filler is a gel material injected under the skin to add or restore volume and to change or soften contours in selected areas. The official products in the current clinic catalog are **Juvederm** and **Volbella**. Your provider will tell you which product is planned for you, and the proposed syringe quantity. Other products may be used only if they are later added to the official catalog.
 
-A licensed nurse practitioner in the **NP Injector** role performs this treatment and obtains your informed consent. In limited situations, the Owner/MD, Dr. Valentina A. Rossi, may perform treatment when necessary. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this injection.
+A licensed nurse practitioner in the **NP Injector** role performs this treatment and obtains your informed consent. In limited situations, the Owner/MD, Dr. Valentina Rossi, may perform treatment when necessary. A Medical Assistant may help with support tasks and may present or witness this form, but the MA does not obtain your informed consent and does not perform this injection.
 
 | Planned treatment | |
 | --- | --- |
